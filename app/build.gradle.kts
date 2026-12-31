@@ -61,6 +61,8 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // Screenshot tests write their images to app/build/screens.
+            all { it.systemProperty("roborazzi.test.record", "true") }
         }
     }
 }
@@ -87,4 +89,11 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }

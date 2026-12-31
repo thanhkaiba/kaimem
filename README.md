@@ -4,6 +4,8 @@ Sổ giấy để viết, điện thoại để nhắc.
 
 KaiMem là app Android cho người hay quên việc và hay trì hoãn. Bạn vẫn viết việc cần làm vào sổ giấy như bình thường. App chụp trang sổ, đọc chữ viết tay, rồi đưa ra **từng việc một, đúng lúc**, kèm một bước đầu làm được trong 2 phút.
 
+![Các màn hình chính](docs/screens.png)
+
 ## Cách dùng hằng ngày
 
 1. **Viết vào sổ.** Quy ước duy nhất: vẽ một ô vuông ☐ ở đầu mỗi dòng là việc cần làm.
@@ -32,8 +34,9 @@ Không có chuỗi ngày, không có điểm, không có lời trách.
 Cần JDK 17 trở lên và Android SDK (platform 36).
 
 ```
-./gradlew :core:test            # kiểm thử phần logic, không cần Android SDK
-./gradlew :app:assembleDebug    # tạo app/build/outputs/apk/debug/app-debug.apk
+./gradlew :core:test              # kiểm thử phần logic, không cần Android SDK
+./gradlew :app:testDebugUnitTest  # vẽ từng màn hình ra ảnh trong app/build/screens
+./gradlew :app:assembleDebug      # tạo app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Bản debug ký bằng `debug.keystore` có sẵn trong repo, để bản build từ máy nào cũng cài đè được lên nhau. Khóa này chỉ dùng cho bản thử, không dùng để phát hành.

@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -234,7 +234,7 @@ private fun Review(
 
 @Composable
 private fun DraftLine(row: DraftRow, today: LocalDate, onToggle: () -> Unit, onChange: (DraftTask) -> Unit) {
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     var editingDue by remember(row.key) { mutableStateOf(false) }
     val draft = row.draft
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -306,6 +306,8 @@ private fun PagePhoto(file: File?) {
             bitmap = current,
             contentDescription = stringResource(R.string.scan_photo),
             contentScale = if (expanded) ContentScale.FillWidth else ContentScale.Crop,
+            // Cropped, it shows the top of the page: that is where a day's list starts.
+            alignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (expanded) Modifier else Modifier.height(200.dp))

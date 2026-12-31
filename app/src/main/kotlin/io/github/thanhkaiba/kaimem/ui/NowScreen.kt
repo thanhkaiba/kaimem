@@ -29,7 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,7 +60,7 @@ fun NowScreen(
     onOpenSettings: () -> Unit,
     onEnableNotifications: () -> Unit,
 ) {
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     val today = ui.now.toLocalDate()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -183,7 +183,7 @@ private fun NowCard(
     onEdit: (Task) -> Unit,
 ) {
     val task = pick.task
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     val due = Format.due(task, ui.now.toLocalDate(), res)
     PaperCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(24.dp)) {

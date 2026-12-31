@@ -21,7 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -120,7 +120,7 @@ fun TasksScreen(
 
 @Composable
 private fun TaskRow(task: Task, now: ZonedDateTime, onToggleDone: (Task, Boolean) -> Unit, onEdit: (Task) -> Unit) {
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     val today = now.toLocalDate()
     val done = !task.isOpen
     val details = buildList {

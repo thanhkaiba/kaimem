@@ -128,6 +128,7 @@ fun KaiMemRoot(vm: MainViewModel) {
         vm.openHandled()
     }
 
+    val undoLabel = stringResource(R.string.action_undo)
     LaunchedEffect(Unit) {
         vm.messages.collect { message ->
             // A new message replaces the one showing, so an undo is never for an older action.
@@ -135,7 +136,7 @@ fun KaiMemRoot(vm: MainViewModel) {
             scope.launch {
                 val result = snackbar.showSnackbar(
                     message = message.text,
-                    actionLabel = if (message.undo != null) context.getString(R.string.action_undo) else null,
+                    actionLabel = if (message.undo != null) undoLabel else null,
                     duration = SnackbarDuration.Short,
                 )
                 if (result == SnackbarResult.ActionPerformed) message.undo?.invoke()

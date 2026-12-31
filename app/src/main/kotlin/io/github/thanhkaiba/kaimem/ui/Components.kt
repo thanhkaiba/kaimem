@@ -50,7 +50,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -209,7 +209,7 @@ fun DueEditor(
 ) {
     var pickingDate by remember { mutableStateOf(false) }
     var pickingTime by remember { mutableStateOf(false) }
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     val otherDay = date != null && date != today && date != today.plusDays(1)
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
