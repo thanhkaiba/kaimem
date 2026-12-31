@@ -26,8 +26,9 @@ object Images {
     fun prepare(context: Context, source: Uri, target: File): ByteArray {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: throw IOException("Cannot open $source")
+        // A bounds-only decode returns null by design, so only the stream is checked here.
+        (resolver.openInputStream(source) ?: throw IOException("Cannot open $source"))
+            .use { BitmapFactory.decodeStream(it, null, bounds) }
         val longest = maxOf(bounds.outWidth, bounds.outHeight)
         if (longest <= 0) throw IOException("Not an image: $source")
 
@@ -70,7 +71,20 @@ object Images {
         return bytes
     }
 
-    fun pageFile(context: Context, pageId: String) = File(File(context.filesDir, "pages"), "$pageId.jpg")
+    /** Where a page being read is kept until the person has saved or dropped the reading. */
+    fun pageFile(context: Context, pageId: String) = File(pagesDir(context), "$pageId.jpg")
+
+    private fun pagesDir(context: Context) = File(context.filesDir, "pages")
+
+    /**
+     * Removes page photos left behind by a reading that never finished (the app was closed in
+     * the middle). Recent files are left alone: one of them may be a reading still under way.
+     */
+    fun clearLeftovers(context: Context, nowMillis: Long = System.currentTimeMillis()) {
+        pagesDir(context).listFiles()?.forEach { if (nowMillis - it.lastModified() > LEFTOVER_MILLIS) it.delete() }
+    }
+
+    private const val LEFTOVER_MILLIS = 60 * 60 * 1000L
 
     /** Where the camera app is asked to save a new photo. */
     fun captureFile(context: Context) = File(File(context.cacheDir, "capture"), "capture.jpg")

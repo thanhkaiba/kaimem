@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same choice as backup_rules.xml, for Android 12 and later: only the task list. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="kaimem.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="kaimem.json" />
+    </device-transfer>
+</data-extraction-rules>

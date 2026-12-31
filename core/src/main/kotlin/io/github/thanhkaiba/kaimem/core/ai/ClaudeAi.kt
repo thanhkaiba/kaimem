@@ -22,6 +22,7 @@ import com.anthropic.models.beta.messages.BetaOutputConfig
 import com.anthropic.models.beta.messages.BetaStopReason
 import com.anthropic.models.beta.messages.BetaTextBlockParam
 import com.anthropic.models.beta.messages.MessageCreateParams
+import io.github.thanhkaiba.kaimem.core.logic.Due
 import io.github.thanhkaiba.kaimem.core.logic.Suggestions
 import io.github.thanhkaiba.kaimem.core.model.DraftTask
 import io.github.thanhkaiba.kaimem.core.model.Task
@@ -56,6 +57,9 @@ class ClaudeAi(
         .apply { if (baseUrl != null) baseUrl(baseUrl) }
         // A person is waiting with the phone in their hand; the SDK's ten-minute default is too long.
         .timeout(Duration.ofSeconds(90))
+        // One automatic retry instead of the SDK's two: each one is another wait of that length,
+        // and a request abandoned on a timeout may still be completed and charged for.
+        .maxRetries(1)
         .build()
 
     override fun close() = client.close()
@@ -79,8 +83,8 @@ class ClaudeAi(
         val parsed = decode(PageReply.serializer(), reply)
         return PageReading(
             lines = parsed.items.map { item ->
-                val dueDate = parseDate(item.dueDate)
                 val dueTime = parseTime(item.dueTime)
+                val dueDate = parseDate(item.dueDate) ?: Due.dateFor(dueTime, now)
                 PageLine(
                     title = item.title,
                     checked = item.checked,
@@ -110,8 +114,8 @@ class ClaudeAi(
         return decode(NoteReply.serializer(), reply).tasks
             .filter { it.title.isNotBlank() }
             .map {
-                val dueDate = parseDate(it.dueDate)
                 val dueTime = parseTime(it.dueTime)
+                val dueDate = parseDate(it.dueDate) ?: Due.dateFor(dueTime, now)
                 DraftTask(
                     title = it.title.trim(),
                     firstStep = it.firstStep.trim().ifEmpty { null },

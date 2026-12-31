@@ -52,10 +52,30 @@ class SnoozeAndRemindersTest {
 
     @Test
     fun `no morning plan when there is nothing open, the evening page stays`() {
-        val done = listOf(task("a", status = TaskStatus.DONE))
+        val done = listOf(task("a", status = TaskStatus.DONE, closedAt = at(15).toInstant().toEpochMilli()))
         val next = Reminders.next(done, morning, evening, at(22))
         assertEquals(ReminderKind.EVENING_PAGE, next?.kind)
         assertEquals(at(21, 0, TODAY.plusDays(1)), next?.at)
+    }
+
+    @Test
+    fun `a task put off past its own time is announced once, when the snooze ends`() {
+        val back = at(17, 40).toInstant().toEpochMilli()
+        val snoozed = listOf(task("a", dueDate = TODAY, dueTime = LocalTime.of(17, 0), snoozedUntil = back, remindAt = back))
+        val due = Reminders.due(snoozed, morning, evening, after = at(16, 40), upTo = at(18))
+        assertEquals(listOf(ReminderKind.TASK_BACK), due.map { it.kind })
+
+        // A snooze that ends before the task's time leaves that time alone.
+        val early = at(12).toInstant().toEpochMilli()
+        val earlier = listOf(task("a", dueDate = TODAY, dueTime = LocalTime.of(17, 0), snoozedUntil = early))
+        assertEquals(listOf(ReminderKind.TASK_DUE), Reminders.due(earlier, morning, evening, after = at(16, 40), upTo = at(18)).map { it.kind })
+    }
+
+    @Test
+    fun `nothing is sent before the first task or after a week of no use`() {
+        assertNull(Reminders.next(emptyList(), morning, evening, at(10)))
+        val longAgo = listOf(task("a", status = TaskStatus.DONE, closedAt = at(15, day = TODAY.minusDays(9)).toInstant().toEpochMilli()))
+        assertNull(Reminders.next(longAgo, morning, evening, at(10)))
     }
 
     @Test

@@ -56,7 +56,10 @@ data class Task(
     val dueAt: LocalDateTime? get() = if (dueDate != null && dueTime != null) LocalDateTime.of(dueDate, dueTime) else null
 }
 
-/** A photographed notebook page. The image lives in app storage under [fileName]. */
+/**
+ * A notebook page that was photographed and read. The photo itself is not kept once the reading
+ * is saved; [fileName] is the name it had.
+ */
 @Serializable
 data class Page(
     val id: String,

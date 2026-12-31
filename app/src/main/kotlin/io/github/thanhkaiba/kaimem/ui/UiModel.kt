@@ -18,7 +18,12 @@ data class NowUi(
     val openCount: Int,
     val hasApiKey: Boolean,
     val notificationsOn: Boolean,
+    /** The daily step worth offering at this hour, if any. */
+    val dayStep: DayStep? = null,
 )
+
+/** The two daily steps: choosing the day's few tasks, and looking back on the day. */
+enum class DayStep { MORNING, EVENING }
 
 /** The bottom sheet that is open, if any. */
 sealed interface Sheet {
@@ -37,7 +42,11 @@ sealed interface Sheet {
     data class Edit(val task: Task) : Sheet
 }
 
-data class DraftRow(val key: Int, val draft: DraftTask, val included: Boolean = true)
+/**
+ * A line read from the page. [doneBefore] marks a line that matches a task already closed: it
+ * is shown apart and left out unless the person picks it.
+ */
+data class DraftRow(val key: Int, val draft: DraftTask, val included: Boolean = true, val doneBefore: Boolean = false)
 
 data class CompletedRow(val task: Task, val included: Boolean = true)
 

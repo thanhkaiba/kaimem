@@ -17,9 +17,12 @@ import java.util.UUID
 /** Every change the app makes to tasks goes through here. */
 class TaskRepo(
     private val store: TaskStore,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    /** Fixed in tests. Left null, the time zone is looked up each time, so a trip is noticed. */
+    private val fixedClock: Clock? = null,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
+    private val clock: Clock get() = fixedClock ?: Clock.systemDefaultZone()
+
     val data: StateFlow<AppData> get() = store.data
 
     fun now(): ZonedDateTime = ZonedDateTime.now(clock)
@@ -58,7 +61,11 @@ class TaskRepo(
      */
     suspend fun snooze(id: String, until: ZonedDateTime, remind: Boolean, countsAsPostpone: Boolean) = change(id) {
         val millis = until.toInstant().toEpochMilli()
+        val day = until.toLocalDate()
         it.copy(
+            // Put off to a later day, a dated task moves with it and keeps its time. Left on the
+            // old date, its time would never come round again and nothing would remind.
+            dueDate = if (it.dueDate != null && it.dueDate.isBefore(day)) day else it.dueDate,
             snoozedUntil = millis,
             remindAt = if (remind) millis else null,
             postponeCount = if (countsAsPostpone) it.postponeCount + 1 else it.postponeCount,

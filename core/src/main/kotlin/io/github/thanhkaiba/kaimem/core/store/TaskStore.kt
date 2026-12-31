@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -73,7 +74,11 @@ class TaskStore private constructor(private val file: File, initial: AppData) {
         private fun write(file: File, data: AppData) {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, "${file.name}.tmp")
-            tmp.writeText(json.encodeToString(AppData.serializer(), data))
+            // Forced to disk before the rename, so a power cut cannot leave an empty file in its place.
+            FileOutputStream(tmp).use { out ->
+                out.write(json.encodeToString(AppData.serializer(), data).toByteArray())
+                out.fd.sync()
+            }
             Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         }
     }

@@ -15,7 +15,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) viewModel.requestOpen(target(intent))
+        // Reopened from the recents list, the activity gets its first intent again; the camera
+        // or the note sheet it once asked for must not open a second time.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) viewModel.requestOpen(target(intent))
         setContent {
             KaiMemTheme {
                 KaiMemRoot(viewModel)

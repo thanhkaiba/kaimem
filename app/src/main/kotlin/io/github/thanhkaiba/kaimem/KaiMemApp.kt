@@ -6,6 +6,7 @@ import io.github.thanhkaiba.kaimem.core.ai.ClaudeAi
 import io.github.thanhkaiba.kaimem.core.store.TaskRepo
 import io.github.thanhkaiba.kaimem.core.store.TaskStore
 import io.github.thanhkaiba.kaimem.data.AppSettings
+import io.github.thanhkaiba.kaimem.data.Images
 import io.github.thanhkaiba.kaimem.remind.Notifications
 import io.github.thanhkaiba.kaimem.remind.ReminderScheduler
 import io.github.thanhkaiba.kaimem.widget.NowWidget
@@ -38,6 +39,11 @@ class KaiMemApp : Application() {
         reminders = ReminderScheduler(this, repo, settings)
         Notifications.createChannels(this)
         if (settings.lastReminderCheck == 0L) reminders.markSeen()
+        scope.launch {
+            // Finds out now, not at the first reading, whether the stored key still decrypts.
+            settings.apiKey()
+            Images.clearLeftovers(this@KaiMemApp)
+        }
 
         // Any change to tasks or settings can move the next reminder and the widget's task.
         scope.launch {

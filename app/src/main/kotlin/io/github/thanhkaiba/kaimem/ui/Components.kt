@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -214,7 +215,8 @@ fun DueEditor(
     val otherDay = date != null && date != today && date != today.plusDays(1)
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Wraps, so that no choice ends up off the edge of the screen.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = date == null, onClick = { onChange(null, null) }, label = { Text(stringResource(R.string.due_none)) })
             FilterChip(selected = date == today, onClick = { onChange(today, time) }, label = { Text(stringResource(R.string.day_today)) })
             FilterChip(

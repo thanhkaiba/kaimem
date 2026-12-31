@@ -18,6 +18,7 @@ import io.github.thanhkaiba.kaimem.core.model.Task
 import io.github.thanhkaiba.kaimem.core.model.TaskStatus
 import io.github.thanhkaiba.kaimem.data.SettingsState
 import io.github.thanhkaiba.kaimem.ui.CompletedRow
+import io.github.thanhkaiba.kaimem.ui.DayStep
 import io.github.thanhkaiba.kaimem.ui.DraftRow
 import io.github.thanhkaiba.kaimem.ui.EveningScreen
 import io.github.thanhkaiba.kaimem.ui.FocusScreen
@@ -120,7 +121,7 @@ class ScreenshotTest {
     @Composable
     private fun Home(ui: NowUi) = NowScreen(
         ui = ui, snackbar = SnackbarHostState(), onStartFive = {}, onDone = {}, onLater = {}, onDrop = {}, onEdit = {},
-        onAcceptSuggestion = {}, onDismissSuggestion = {}, onScan = {}, onQuick = {}, onOpenTasks = {}, onOpenSettings = {}, onEnableNotifications = {},
+        onAcceptSuggestion = {}, onDismissSuggestion = {}, onScan = {}, onQuick = {}, onOpenTasks = {}, onOpenDayStep = {}, onOpenSettings = {}, onEnableNotifications = {},
     )
 
     @Test
@@ -146,7 +147,9 @@ class ScreenshotTest {
     fun firstRun() = shoot("03-first-run") { Home(nowUi(pick = null, hasKey = false, open = 0)) }
 
     @Test
-    fun nothingNow() = shoot("04-nothing-now") { Home(nowUi(pick = null, open = 3).copy(nextTimed = call)) }
+    fun nothingNow() = shoot("04-nothing-now") {
+        Home(nowUi(pick = null, open = 3).copy(nextTimed = call, dayStep = DayStep.EVENING))
+    }
 
     @Test
     fun scanReview() {
@@ -157,6 +160,7 @@ class ScreenshotTest {
                 DraftRow(0, DraftTask("Gửi hợp đồng cho chị Lan", "Mở file hợp đồng", today, suggestedAt = today.atTime(10, 30))),
                 DraftRow(1, DraftTask("Gọi anh Nam vụ bảo hành", null, today, LocalTime.of(14, 0))),
                 DraftRow(2, DraftTask("Mua quà sinh nhật mẹ", null, uncertain = true, suggestedAt = today.atTime(17, 30))),
+                DraftRow(3, DraftTask("Uống thuốc"), included = false, doneBefore = true),
             ),
             completed = listOf(CompletedRow(report)),
             alreadyTracked = 2,
@@ -177,7 +181,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun tasks() = shoot("07-tasks") { TasksScreen(all, now, SnackbarHostState(), {}, { _, _ -> }, {}, {}) }
+    fun tasks() = shoot("07-tasks") { TasksScreen(all, now, SnackbarHostState(), {}, { _, _ -> }, {}, {}, {}) }
 
     @Test
     fun morning() = shoot("08-morning") {

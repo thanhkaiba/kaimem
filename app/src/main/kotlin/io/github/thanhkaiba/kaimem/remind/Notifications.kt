@@ -51,12 +51,12 @@ object Notifications {
         show(context, id, builder)
     }
 
-    fun showMorning(context: Context, count: Int) = show(
+    fun showMorning(context: Context) = show(
         context,
         ID_MORNING,
         base(context, CHANNEL_DAILY, MainActivity.OPEN_MORNING, ID_MORNING)
             .setContentTitle(context.getString(R.string.notify_morning_title))
-            .setContentText(context.getString(R.string.notify_morning_text, count)),
+            .setContentText(context.getString(R.string.notify_morning_text)),
     )
 
     fun showEvening(context: Context) = show(

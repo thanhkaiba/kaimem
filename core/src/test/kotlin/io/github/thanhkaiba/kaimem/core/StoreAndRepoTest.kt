@@ -221,4 +221,20 @@ class StoreAndRepoTest {
         assertEquals(listOf("Xong"), DayPlan.doneToday(tasks, at(21)).map { it.title })
         assertEquals(listOf(left.id), DayPlan.leftOver(tasks, at(21)).map { it.id })
     }
+
+    @Test
+    fun `putting a dated task off to another day moves its date and keeps its time`() = runTest {
+        val repo = repo(at(16, 40))
+        val call = repo.add(DraftTask("Gọi anh Nam", dueDate = TODAY, dueTime = LocalTime.of(17, 0)), TaskSource.QUICK)
+        val later = repo.add(DraftTask("Nộp hồ sơ", dueDate = TODAY.plusDays(5)), TaskSource.QUICK)
+        val tomorrowMorning = at(7, 30, TODAY.plusDays(1))
+
+        repo.snooze(call.id, at(17, 40), remind = true, countsAsPostpone = true)
+        assertEquals(TODAY, repo.task(call.id)?.dueDate)
+
+        repo.snooze(call.id, tomorrowMorning, remind = false, countsAsPostpone = true)
+        repo.snooze(later.id, tomorrowMorning, remind = false, countsAsPostpone = true)
+        assertEquals(LocalDateTime.of(TODAY.plusDays(1), LocalTime.of(17, 0)), repo.task(call.id)?.dueAt)
+        assertEquals(TODAY.plusDays(5), repo.task(later.id)?.dueDate)
+    }
 }

@@ -60,17 +60,25 @@ object Reminders {
         val out = mutableListOf<Reminder>()
         val open = tasks.filter { it.isOpen }
         for (task in open) {
-            task.dueAt?.let { out += Reminder(ReminderKind.TASK_DUE, it.atZone(zone), task.id) }
+            task.dueAt?.atZone(zone)?.let { due ->
+                // Put off past its own time, the task comes back when the snooze ends, not twice.
+                val snoozedPast = (task.snoozedUntil ?: 0) > due.toInstant().toEpochMilli()
+                if (!snoozedPast) out += Reminder(ReminderKind.TASK_DUE, due, task.id)
+            }
             task.remindAt?.let {
                 out += Reminder(ReminderKind.TASK_BACK, java.time.Instant.ofEpochMilli(it).atZone(zone), task.id)
             }
         }
+        val weekAgo = from.minusDays(7).toInstant().toEpochMilli()
+        val inUse = open.isNotEmpty() || tasks.any { (it.closedAt ?: 0) >= weekAgo }
         var day = from.toLocalDate()
         val lastDay = to.toLocalDate()
         while (!day.isAfter(lastDay)) {
             // The morning plan has nothing to offer when there are no open tasks.
             if (open.isNotEmpty()) out += Reminder(ReminderKind.MORNING_PLAN, day.atTime(morning).atZone(zone))
-            out += Reminder(ReminderKind.EVENING_PAGE, day.atTime(evening).atZone(zone))
+            // The evening page is for someone using the notebook: not before the first task
+            // exists, and not after a week in which nothing was open or closed.
+            if (inUse) out += Reminder(ReminderKind.EVENING_PAGE, day.atTime(evening).atZone(zone))
             day = day.plusDays(1)
         }
         return out

@@ -26,15 +26,20 @@ class ReminderScheduler(
 ) {
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
-    /** Set while the focus screen is showing, so its own end is not also sent as a notification. */
+    /** Set while the focus screen is in front of the person, so its own end is not also sent as a notification. */
     @Volatile
     var focusVisible: Boolean = false
 
     fun scheduleNext() {
         val now = repo.now()
+        val nowMillis = now.toInstant().toEpochMilli()
+        // Counted from the last delivery, not from now: a reminder whose time has just passed but
+        // whose alarm has not arrived yet must stay scheduled (the alarm then fires at once).
+        val from = settings.lastReminderCheck.takeIf { it in 1..nowMillis } ?: nowMillis
         val state = settings.state.value
-        val next = Reminders.next(repo.data.value.tasks, state.morning, state.evening, now)?.at?.toInstant()?.toEpochMilli()
-        val focusEnd = state.focus?.endsAt?.takeIf { it > now.toInstant().toEpochMilli() }
+        val after = Instant.ofEpochMilli(from).atZone(now.zone)
+        val next = Reminders.next(repo.data.value.tasks, state.morning, state.evening, after)?.at?.toInstant()?.toEpochMilli()
+        val focusEnd = state.focus?.endsAt?.takeIf { it > from }
         val at = listOfNotNull(next, focusEnd).minOrNull()
         val pending = alarmIntent()
         if (at == null) {
@@ -65,7 +70,7 @@ class ReminderScheduler(
             when (reminder.kind) {
                 ReminderKind.TASK_DUE, ReminderKind.TASK_BACK ->
                     byId[reminder.taskId]?.let { Notifications.showTask(context, it, reminder.kind) }
-                ReminderKind.MORNING_PLAN -> Notifications.showMorning(context, tasks.count { it.isOpen })
+                ReminderKind.MORNING_PLAN -> Notifications.showMorning(context)
                 ReminderKind.EVENING_PAGE -> Notifications.showEvening(context)
             }
         }

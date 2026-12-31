@@ -39,9 +39,8 @@ object Format {
     fun due(date: LocalDate?, time: LocalTime?, today: LocalDate, res: Resources): String? {
         if (date == null) return null
         val day = day(date, today, res)
-        // After a time the day reads as part of the phrase: "17:00 hôm nay", but "17:00 Thứ Sáu 15/1".
-        val relative = date in today.minusDays(1)..today.plusDays(1)
-        val phrase = if (relative) day.replaceFirstChar { it.lowercase() } else day
+        // After a time the day reads as part of the phrase: "17:00 hôm nay", "17:00 thứ Sáu 15/1".
+        val phrase = day.replaceFirstChar { it.lowercase() }
         return if (time == null) day else res.getString(R.string.due_time_day, time(time), phrase)
     }
 

@@ -12,10 +12,17 @@ import kotlin.test.assertTrue
 
 class ScanMergeTest {
     @Test
-    fun `titles match across accents, case and punctuation, but not across letters`() {
+    fun `titles match across case, punctuation and a missed accent, but not across letters`() {
         assertTrue(Titles.same("Gọi anh Nam vụ hợp đồng", "goi anh nam vu hop dong"))
-        assertTrue(Titles.same("Gọi anh Nam vụ hợp đồng", "Gọi anh Nam, vụ hợp đông."))
-        assertTrue(Titles.same("Nộp báo cáo thuế quý 4", "Nộp bảo cáo thuế quý 4"))
+        assertTrue(Titles.same("Gọi anh Nam vụ hợp đồng", "GỌI ANH NAM, vụ hợp đông."))
+        assertTrue(Titles.same("Mua quà sinh nhật mẹ", "Mua qua sinh nhật mẹ"))
+        assertTrue(Titles.same("Mua ca", "Mua cá"))
+        assertTrue(Titles.same("Đo huyết áp", "Do huyết áp"))
+        // In Vietnamese the accent is part of the letter: these are different things to do.
+        assertFalse(Titles.same("Mua cá", "Mua cà"))
+        assertFalse(Titles.same("Gọi ba", "Gọi bà"))
+        assertFalse(Titles.same("Nộp báo cáo thuế quý 4", "Nộp bảo cáo thuế quý 4"))
+        assertEquals("dohuyetap4", Titles.normalize("Đo huyết áp 4!"))
         assertFalse(Titles.same("Gọi anh Nam", "Gọi anh Tâm"))
         assertFalse(Titles.same("Gọi anh Nam vụ hợp đồng", "Gọi anh Tâm vụ hợp đồng"))
         assertFalse(Titles.same("Mua sữa", "Mua sách"))
@@ -64,7 +71,32 @@ class ScanMergeTest {
         val proposal = ScanMerge.propose(reading, listOf(done))
         assertTrue(proposal.newTasks.isEmpty())
         assertTrue(proposal.completed.isEmpty())
-        assertEquals(1, proposal.alreadyTracked)
+        // Not added on its own, but offered: the line may also be the same task written again.
+        assertEquals(listOf("Gọi anh Nam vụ hợp đồng"), proposal.doneBefore.map { it.title })
+        assertEquals(0, proposal.alreadyTracked)
+    }
+
+    @Test
+    fun `an open task wins over a closed one with the same name`() {
+        val lastWeek = task("1", "Uống thuốc", status = TaskStatus.DONE, closedAt = 1)
+        val today = task("2", "Uống thuốc")
+        // By title, and also when the reader named the closed one.
+        for (id in listOf(null, "1")) {
+            val reading = PageReading(listOf(PageLine("Uống thuốc", checked = true, existingId = id)))
+            val proposal = ScanMerge.propose(reading, listOf(lastWeek, today))
+            assertEquals(listOf("2"), proposal.completed.map { it.id })
+            assertTrue(proposal.doneBefore.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a ticked line for a task already closed needs nothing`() {
+        val done = task("1", "Uống thuốc", status = TaskStatus.DONE, closedAt = 1)
+        val reading = PageReading(listOf(PageLine("Uống thuốc", checked = true), PageLine("Uống thuốc", checked = false), PageLine("uống thuốc", checked = false)))
+        val proposal = ScanMerge.propose(reading, listOf(done))
+        assertEquals(2, proposal.alreadyTracked)
+        assertEquals(1, proposal.doneBefore.size)
+        assertTrue(proposal.newTasks.isEmpty())
     }
 
     @Test

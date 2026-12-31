@@ -6,6 +6,7 @@ import android.content.Intent
 import io.github.thanhkaiba.kaimem.KaiMemApp
 import io.github.thanhkaiba.kaimem.core.logic.Snooze
 import io.github.thanhkaiba.kaimem.core.logic.SnoozeChoice
+import io.github.thanhkaiba.kaimem.widget.NowWidget
 import kotlinx.coroutines.launch
 
 /** Receives the reminder alarm, restarts and clock changes, and the buttons on task notifications. */
@@ -31,6 +32,8 @@ class ReminderReceiver : BroadcastReceiver() {
             else -> {
                 app.reminders.deliverDue()
                 app.reminders.scheduleNext()
+                // A task coming due changes which task is "now".
+                NowWidget.refresh(context)
             }
         }
     }

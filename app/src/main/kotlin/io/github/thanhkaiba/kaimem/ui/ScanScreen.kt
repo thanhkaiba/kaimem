@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -77,6 +78,8 @@ fun ScanScreen(
     onConfirm: () -> Unit,
 ) {
     Scaffold(
+        // The lines are corrected in place, so the screen has to make room for the keyboard.
+        modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
@@ -195,10 +198,12 @@ private fun Review(
         )
     }
 
-    if (state.drafts.isNotEmpty()) {
-        SectionLabel(stringResource(R.string.scan_new, state.drafts.size))
+    val fresh = state.drafts.filterNot { it.doneBefore }
+    val doneBefore = state.drafts.filter { it.doneBefore }
+    if (fresh.isNotEmpty()) {
+        SectionLabel(stringResource(R.string.scan_new, fresh.size))
         Spacer(Modifier.height(4.dp))
-        val offered = state.drafts.filter { it.included && it.draft.pendingSuggestion() != null }
+        val offered = fresh.filter { it.included && it.draft.pendingSuggestion() != null }
         if (offered.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -214,7 +219,21 @@ private fun Review(
                 }
             }
         }
-        for (row in state.drafts) {
+        for (row in fresh) {
+            DraftLine(row, today, { onToggleDraft(row.key) }, { onChangeDraft(row.key, it) })
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+
+    if (doneBefore.isNotEmpty()) {
+        SectionLabel(stringResource(R.string.scan_done_before, doneBefore.size))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.scan_done_before_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        for (row in doneBefore) {
             DraftLine(row, today, { onToggleDraft(row.key) }, { onChangeDraft(row.key, it) })
         }
         Spacer(Modifier.height(16.dp))

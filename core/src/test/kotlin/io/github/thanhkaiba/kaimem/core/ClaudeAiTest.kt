@@ -179,6 +179,19 @@ class ClaudeAiTest {
     }
 
     @Test
+    fun `a time the reader returns without a date still becomes a reminder`() = runBlocking {
+        replies += message(
+            "end_turn",
+            """{"tasks":[{"title":"Gọi anh Nam","due_date":null,"due_time":"14:00","suggested_date":null,"suggested_time":null,"first_step":""}]}""",
+        )
+        val draft = ai.parseNote("gọi anh nam 14h", at(10)).single()
+        assertEquals(TODAY, draft.dueDate)
+        assertEquals(LocalTime.of(14, 0), draft.dueTime)
+        // An empty first step means none was needed.
+        assertNull(draft.firstStep)
+    }
+
+    @Test
     fun `two schema failures in a row give up`() {
         replies += message("schema_enforcement_failed")
         replies += message("schema_enforcement_failed")

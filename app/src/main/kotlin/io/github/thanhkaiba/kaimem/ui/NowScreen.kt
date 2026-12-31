@@ -39,6 +39,7 @@ import io.github.thanhkaiba.kaimem.core.logic.NowPick
 import io.github.thanhkaiba.kaimem.core.logic.Suggestions
 import io.github.thanhkaiba.kaimem.core.logic.NowReason
 import io.github.thanhkaiba.kaimem.core.model.Task
+import java.time.ZonedDateTime
 
 /**
  * Home: one task, and the two ways to write something down.
@@ -60,6 +61,7 @@ fun NowScreen(
     onScan: () -> Unit,
     onQuick: () -> Unit,
     onOpenTasks: () -> Unit,
+    onOpenDayStep: (DayStep) -> Unit,
     onOpenSettings: () -> Unit,
     onEnableNotifications: () -> Unit,
 ) {
@@ -111,14 +113,18 @@ fun NowScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            when {
-                !ui.hasApiKey -> Notice(
+            if (!ui.hasApiKey) {
+                Notice(
                     KaiIcons.Key,
                     stringResource(R.string.notice_key),
                     stringResource(R.string.notice_key_action),
                     onOpenSettings,
                 )
-                !ui.notificationsOn && ui.openCount > 0 -> Notice(
+            }
+            // Shown next to the key notice, not instead of it: without notifications the app
+            // cannot remind at all, with or without a key.
+            if (!ui.notificationsOn && ui.openCount > 0) {
+                Notice(
                     KaiIcons.Bell,
                     stringResource(R.string.notice_notifications),
                     stringResource(R.string.notice_notifications_action),
@@ -148,6 +154,16 @@ fun NowScreen(
                 HowItWorks()
             } else {
                 NothingNow()
+            }
+
+            ui.dayStep?.let { step ->
+                TextButton(onClick = { onOpenDayStep(step) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(
+                        stringResource(if (step == DayStep.MORNING) R.string.now_plan_today else R.string.now_look_back),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Icon(KaiIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
             }
 
             ui.nextTimed?.let { next ->
@@ -194,7 +210,7 @@ private fun NowCard(
         Column(Modifier.padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    reasonText(pick.reason),
+                    reasonText(pick, ui.now),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
@@ -264,9 +280,11 @@ private fun NowCard(
 }
 
 @Composable
-private fun reasonText(reason: NowReason): String = stringResource(
-    when (reason) {
-        NowReason.DUE_NOW -> R.string.reason_due_now
+private fun reasonText(pick: NowPick, now: ZonedDateTime): String = stringResource(
+    when (pick.reason) {
+        // A timed task is brought up a little ahead of its time.
+        NowReason.DUE_NOW ->
+            if (pick.task.dueAt?.isAfter(now.toLocalDateTime()) == true) R.string.reason_due_soon else R.string.reason_due_now
         NowReason.DUE_TODAY -> R.string.reason_due_today
         NowReason.PLANNED_TODAY -> R.string.reason_planned
         NowReason.CARRIED_OVER -> R.string.reason_carried

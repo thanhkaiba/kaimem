@@ -23,26 +23,37 @@ data class SettingsState(
 class AppSettings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val vault = KeyVault()
+
+    /** Set once the stored key turns out not to decrypt; it then counts as no key at all. */
+    @Volatile
+    private var keyUnreadable = false
     private val current = MutableStateFlow(read())
 
     val state: StateFlow<SettingsState> = current
 
     /**
      * The stored API key, or null when there is none. A key that can no longer be decrypted
-     * (the app's data was restored on another phone) counts as none: the person enters it again.
+     * (the app's data was restored on another phone) counts as none, and the settings say so,
+     * so that the person is asked for it again instead of every reading failing without a reason.
      */
     fun apiKey(): String? {
         val stored = prefs.getString(KEY_API, null) ?: return null
-        return try {
+        val key = try {
             vault.decrypt(stored)
         } catch (e: GeneralSecurityException) {
             null
         } catch (e: IllegalArgumentException) {
             null
         }
+        if (keyUnreadable != (key == null)) {
+            keyUnreadable = key == null
+            publish()
+        }
+        return key
     }
 
     fun setApiKey(key: String?) {
+        keyUnreadable = false
         prefs.edit {
             if (key.isNullOrBlank()) remove(KEY_API) else putString(KEY_API, vault.encrypt(key.trim()))
         }
@@ -82,7 +93,7 @@ class AppSettings(context: Context) {
     private fun read(): SettingsState {
         val focusTask = prefs.getString(KEY_FOCUS_TASK, null)
         return SettingsState(
-            hasApiKey = prefs.contains(KEY_API),
+            hasApiKey = prefs.contains(KEY_API) && !keyUnreadable,
             morning = LocalTime.ofSecondOfDay(prefs.getInt(KEY_MORNING, DEFAULT_MORNING.toSecondOfDay()).toLong()),
             evening = LocalTime.ofSecondOfDay(prefs.getInt(KEY_EVENING, DEFAULT_EVENING.toSecondOfDay()).toLong()),
             focus = focusTask?.let { FocusSession(it, prefs.getLong(KEY_FOCUS_END, 0)) },

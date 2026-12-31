@@ -1,6 +1,7 @@
 package io.github.thanhkaiba.kaimem.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -64,6 +65,7 @@ fun TasksScreen(
     onToggleDone: (Task, Boolean) -> Unit,
     onEdit: (Task) -> Unit,
     onQuick: () -> Unit,
+    onOpenDayStep: (DayStep) -> Unit,
 ) {
     val today = now.toLocalDate()
     val groups = remember(tasks, today) {
@@ -106,6 +108,17 @@ fun TasksScreen(
                 .fillMaxSize(),
             contentPadding = PaddingValues(start = 12.dp, end = 20.dp, bottom = 32.dp),
         ) {
+            item(key = "day-steps") {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QuietButton(stringResource(R.string.tasks_plan_today), { onOpenDayStep(DayStep.MORNING) }, Modifier.weight(1f), height = 44.dp)
+                    QuietButton(stringResource(R.string.tasks_look_back), { onOpenDayStep(DayStep.EVENING) }, Modifier.weight(1f), height = 44.dp)
+                }
+            }
             for ((label, group) in groups) {
                 item(key = "label-$label") {
                     SectionLabel(stringResource(label), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 4.dp))

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,9 +17,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -80,7 +82,16 @@ fun KaiMemRoot(vm: MainViewModel) {
             nav.goTo(Routes.SCAN)
         }
     }
-    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.onForeground() }
+    fun openNotificationSettings() = context.startActivity(
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+    )
+    var askedNotificationsAt by remember { mutableLongStateOf(0L) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        vm.onForeground()
+        // Android answers at once, without showing its dialog, when the permission was refused
+        // for good. Only the system settings can turn notifications on then.
+        if (!granted && SystemClock.elapsedRealtime() - askedNotificationsAt < NO_DIALOG_MILLIS) openNotificationSettings()
+    }
 
     fun choosePhoto() = pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
@@ -102,15 +113,12 @@ fun KaiMemRoot(vm: MainViewModel) {
     }
 
     fun enableNotifications() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            (context as? android.app.Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) != false
-        ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            askedNotificationsAt = SystemClock.elapsedRealtime()
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            // Already refused, or an older Android where it is a system setting.
-            context.startActivity(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-            )
+            // On older Android it is a system setting.
+            openNotificationSettings()
         }
     }
 
@@ -123,7 +131,9 @@ fun KaiMemRoot(vm: MainViewModel) {
             MainActivity.OPEN_MORNING -> nav.goTo(Routes.MORNING)
             MainActivity.OPEN_EVENING -> nav.goTo(Routes.EVENING)
             MainActivity.OPEN_FOCUS -> if (settings.focus != null) nav.goTo(Routes.FOCUS)
-            else -> nav.popBackStack(Routes.NOW, inclusive = false)
+            // A page being read or checked is not thrown away for a notification; the task
+            // is on the home screen once the page is saved.
+            else -> if (scan == ScanState.Idle) nav.popBackStack(Routes.NOW, inclusive = false)
         }
         vm.openHandled()
     }
@@ -163,23 +173,59 @@ fun KaiMemRoot(vm: MainViewModel) {
                 onScan = ::scanPage,
                 onQuick = { vm.showQuickAdd() },
                 onOpenTasks = { nav.goTo(Routes.TASKS) },
+                onOpenDayStep = { nav.goTo(if (it == DayStep.MORNING) Routes.MORNING else Routes.EVENING) },
                 onOpenSettings = { nav.goTo(Routes.SETTINGS) },
                 onEnableNotifications = ::enableNotifications,
             )
         }
         composable(Routes.SCAN) {
             // Nothing to show (the app was restarted mid-scan, or the scan was saved): go back.
-            LaunchedEffect(scan) { if (scan == ScanState.Idle) nav.popBackStack() }
-            BackHandler { vm.cancelScan() }
+            // Checked against the current destination because this screen is still composed for a
+            // moment after another one has been opened over it, and would close that one instead.
+            LaunchedEffect(scan) {
+                if (scan == ScanState.Idle && nav.currentDestination?.route == Routes.SCAN) nav.popBackStack()
+            }
+            var confirmDiscard by remember { mutableStateOf(false) }
+            val leave = {
+                val current = scan
+                when {
+                    // A reading with something in it took a photo and a wait to get: ask first.
+                    current is ScanState.Review && (current.drafts.isNotEmpty() || current.completed.isNotEmpty()) -> confirmDiscard = true
+                    current == ScanState.Idle -> if (nav.currentDestination?.route == Routes.SCAN) nav.popBackStack()
+                    else -> vm.cancelScan()
+                }
+                Unit
+            }
+            BackHandler(onBack = leave)
+            if (confirmDiscard) {
+                AlertDialog(
+                    onDismissRequest = { confirmDiscard = false },
+                    title = { Text(stringResource(R.string.scan_discard_title)) },
+                    text = { Text(stringResource(R.string.scan_discard_text)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmDiscard = false
+                            vm.cancelScan()
+                        }) { Text(stringResource(R.string.scan_discard_confirm)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.scan_discard_keep)) }
+                    },
+                )
+            }
             ScanScreen(
                 state = scan,
                 today = now.toLocalDate(),
-                onCancel = { vm.cancelScan() },
+                onCancel = leave,
                 onRetry = { vm.retryScan() },
                 onPickImage = ::choosePhoto,
                 onOpenSettings = {
+                    // Settings replaces this screen before the reading is dropped.
+                    nav.navigate(Routes.SETTINGS) {
+                        popUpTo(Routes.SCAN) { inclusive = true }
+                        launchSingleTop = true
+                    }
                     vm.cancelScan()
-                    nav.goTo(Routes.SETTINGS)
                 },
                 onToggleDraft = { vm.toggleDraft(it) },
                 onChangeDraft = { key, draft -> vm.changeDraft(key, draft) },
@@ -196,6 +242,7 @@ fun KaiMemRoot(vm: MainViewModel) {
                 onToggleDone = { task, checked -> if (checked) vm.done(task) else vm.reopen(task) },
                 onEdit = { vm.showEdit(it) },
                 onQuick = { vm.showQuickAdd() },
+                onOpenDayStep = { nav.goTo(if (it == DayStep.MORNING) Routes.MORNING else Routes.EVENING) },
             )
         }
         composable(Routes.MORNING) {
@@ -230,9 +277,11 @@ fun KaiMemRoot(vm: MainViewModel) {
             val task = session?.let { s -> tasks.firstOrNull { it.id == s.taskId } }
             // The session ended (task done, or stopped): leave the screen.
             LaunchedEffect(session == null) { if (session == null) nav.popBackStack(Routes.NOW, inclusive = false) }
-            DisposableEffect(Unit) {
+            // Follows what the person can see, not what is composed: with the phone locked or
+            // another app in front, the end of the five minutes has to arrive as a notification.
+            LifecycleStartEffect(Unit) {
                 vm.setFocusVisible(true)
-                onDispose { vm.setFocusVisible(false) }
+                onStopOrDispose { vm.setFocusVisible(false) }
             }
             BackHandler { vm.stopFocus(task) }
             if (session != null && task != null) {
@@ -295,6 +344,9 @@ fun KaiMemRoot(vm: MainViewModel) {
         )
     }
 }
+
+/** A permission answer faster than this came without a dialog: no person taps that quickly. */
+private const val NO_DIALOG_MILLIS = 350L
 
 /** Goes to [route] without stacking a second copy when it is already showing. */
 private fun NavHostController.goTo(route: String) {

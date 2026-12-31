@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the task list is backed up. Page photos stay on the phone, and the stored API key is
+     encrypted with a key that never leaves it, so a copy of it would be useless elsewhere. -->
+<full-backup-content>
+    <include domain="file" path="kaimem.json" />
+</full-backup-content>

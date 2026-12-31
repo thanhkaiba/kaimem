@@ -19,11 +19,13 @@ import io.github.thanhkaiba.kaimem.data.Images
 import io.github.thanhkaiba.kaimem.data.SettingsState
 import io.github.thanhkaiba.kaimem.remind.Notifications
 import io.github.thanhkaiba.kaimem.ui.CompletedRow
+import io.github.thanhkaiba.kaimem.ui.DayStep
 import io.github.thanhkaiba.kaimem.ui.DraftRow
 import io.github.thanhkaiba.kaimem.ui.Message
 import io.github.thanhkaiba.kaimem.ui.NowUi
 import io.github.thanhkaiba.kaimem.ui.ScanState
 import io.github.thanhkaiba.kaimem.ui.Sheet
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -100,7 +102,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             openCount = tasks.count { it.isOpen },
             hasApiKey = settings.hasApiKey,
             notificationsOn = notificationsOn,
+            dayStep = dayStep(tasks, now),
         )
+    }
+
+    /**
+     * The morning and evening screens are also opened by their notifications, but a notification
+     * can be off or swiped away, so the home screen offers the one that fits the hour.
+     */
+    private fun dayStep(tasks: List<Task>, now: ZonedDateTime): DayStep? {
+        val today = now.toLocalDate()
+        val open = tasks.filter { it.isOpen }
+        return when {
+            open.isEmpty() -> null
+            now.hour in 5..11 && open.none { it.plannedFor == today } -> DayStep.MORNING
+            now.hour >= 17 -> DayStep.EVENING
+            else -> null
+        }
     }
 
     private fun text(id: Int, vararg args: Any): String = app.getString(id, *args)
@@ -245,9 +263,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val ai = app.ai() ?: return@launch
                 val tasks = repo.applyNoteParse(raw.id, raw.title, ai.parseNote(note, repo.now()))
-                offerSuggestedTime(tasks)
+                // A time read out of the note becomes a reminder, so the person is shown what
+                // was understood and can correct it; a note without one gets a proposal.
+                val timed = tasks.firstOrNull { it.dueAt != null }
+                if (timed != null) sayReminderSet(timed, offerEdit = true) else offerSuggestedTime(tasks)
             } catch (e: AiException) {
-                if (e.kind == AiException.Kind.BAD_KEY || e.kind == AiException.Kind.NO_CREDIT) say(aiMessage(e.kind))
+                // The note is saved either way, but as written it has no time and will not remind.
+                say(
+                    if (e.kind == AiException.Kind.BAD_KEY || e.kind == AiException.Kind.NO_CREDIT) {
+                        aiMessage(e.kind)
+                    } else {
+                        text(R.string.msg_note_unread)
+                    },
+                )
             }
         }
     }
@@ -269,9 +297,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun acceptSuggestionNow(task: Task) {
         repo.acceptSuggestion(task.id)
-        val set = repo.task(task.id)?.dueAt ?: return
+        repo.task(task.id)?.let { sayReminderSet(it, offerEdit = false) }
+    }
+
+    private fun sayReminderSet(task: Task, offerEdit: Boolean) {
+        val set = task.dueAt ?: return
         val whenText = Format.due(set.toLocalDate(), set.toLocalTime(), repo.now().toLocalDate(), app.resources).orEmpty()
-        say(text(R.string.msg_reminder_set, whenText))
+        if (offerEdit) {
+            say(text(R.string.msg_reminder_set, whenText), text(R.string.action_change)) { showEdit(repo.task(task.id) ?: task) }
+        } else {
+            say(text(R.string.msg_reminder_set, whenText))
+        }
     }
 
     fun dismissSuggestion(task: Task) = viewModelScope.launch { repo.dismissSuggestion(task.id) }
@@ -317,6 +353,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: IOException) {
                 scanState.value = ScanState.Failed(null, text(R.string.scan_error_image), needsKey = false, canRetry = false)
                 return@launch
+            } catch (e: SecurityException) {
+                // The permission to read a picked photo can be gone by the time it is opened.
+                scanState.value = ScanState.Failed(null, text(R.string.scan_error_image), needsKey = false, canRetry = false)
+                return@launch
+            } catch (e: CancellationException) {
+                // Cancelled while the photo was being written: it belongs to no reading.
+                file.delete()
+                throw e
             }
             scanInput = ScanInput(pageId, file, jpeg)
             read()
@@ -341,7 +385,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             scanState.value = ScanState.Review(
                 pageId = input.pageId,
                 image = input.file,
-                drafts = proposal.newTasks.mapIndexed { i, draft -> DraftRow(i, draft) },
+                drafts = proposal.newTasks.mapIndexed { i, draft -> DraftRow(i, draft) } +
+                    proposal.doneBefore.mapIndexed { i, draft ->
+                        DraftRow(proposal.newTasks.size + i, draft, included = false, doneBefore = true)
+                    },
                 completed = proposal.completed.map { CompletedRow(it) },
                 alreadyTracked = proposal.alreadyTracked,
                 tickedUntracked = proposal.tickedUntracked,
@@ -386,6 +433,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repo.addAll(drafts, TaskSource.PAGE, review.pageId)
             repo.markDone(doneIds)
             doneIds.forEach { Notifications.cancelTask(app, it) }
+            // The photo was only needed for the reading; the notebook itself is the record.
+            withContext(Dispatchers.IO) { review.image.delete() }
             say(
                 when {
                     drafts.isNotEmpty() && doneIds.isNotEmpty() -> text(R.string.msg_scan_both, drafts.size, doneIds.size)
