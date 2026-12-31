@@ -1,0 +1,89 @@
+package io.github.thanhkaiba.kaimem.remind
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import io.github.thanhkaiba.kaimem.core.logic.ReminderKind
+import io.github.thanhkaiba.kaimem.core.logic.Reminders
+import io.github.thanhkaiba.kaimem.core.model.Task
+import io.github.thanhkaiba.kaimem.core.store.TaskRepo
+import io.github.thanhkaiba.kaimem.data.AppSettings
+import java.time.Instant
+
+/**
+ * Keeps one alarm set for the next reminder.
+ *
+ * When the alarm fires, [deliverDue] shows what came due since the last look and [scheduleNext]
+ * sets the alarm again. Any change to tasks or settings calls [scheduleNext] too, so there is
+ * never a list of alarms to keep in step with the data.
+ */
+class ReminderScheduler(
+    private val context: Context,
+    private val repo: TaskRepo,
+    private val settings: AppSettings,
+) {
+    private val alarms = context.getSystemService(AlarmManager::class.java)
+
+    /** Set while the focus screen is showing, so its own end is not also sent as a notification. */
+    @Volatile
+    var focusVisible: Boolean = false
+
+    fun scheduleNext() {
+        val now = repo.now()
+        val state = settings.state.value
+        val next = Reminders.next(repo.data.value.tasks, state.morning, state.evening, now)?.at?.toInstant()?.toEpochMilli()
+        val focusEnd = state.focus?.endsAt?.takeIf { it > now.toInstant().toEpochMilli() }
+        val at = listOfNotNull(next, focusEnd).minOrNull()
+        val pending = alarmIntent()
+        if (at == null) {
+            alarms.cancel(pending)
+            return
+        }
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+        if (exact) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        } else {
+            // Without the exact-alarm permission the system may deliver this a few minutes late.
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        }
+    }
+
+    /** Shows every reminder that came due since the last call. */
+    fun deliverDue() {
+        val now = repo.now()
+        val nowMillis = now.toInstant().toEpochMilli()
+        val last = settings.lastReminderCheck.takeIf { it in 1..nowMillis } ?: nowMillis
+        val after = Instant.ofEpochMilli(last).atZone(now.zone)
+        settings.lastReminderCheck = nowMillis
+
+        val state = settings.state.value
+        val tasks = repo.data.value.tasks
+        val byId = tasks.associateBy(Task::id)
+        for (reminder in Reminders.due(tasks, state.morning, state.evening, after, now)) {
+            when (reminder.kind) {
+                ReminderKind.TASK_DUE, ReminderKind.TASK_BACK ->
+                    byId[reminder.taskId]?.let { Notifications.showTask(context, it, reminder.kind) }
+                ReminderKind.MORNING_PLAN -> Notifications.showMorning(context, tasks.count { it.isOpen })
+                ReminderKind.EVENING_PAGE -> Notifications.showEvening(context)
+            }
+        }
+        val focus = state.focus
+        if (focus != null && focus.endsAt in (last + 1)..nowMillis && !focusVisible) {
+            Notifications.showFocusEnd(context, byId[focus.taskId])
+        }
+    }
+
+    /** The person is looking at the app, so nothing older than now needs a notification. */
+    fun markSeen() {
+        settings.lastReminderCheck = repo.now().toInstant().toEpochMilli()
+    }
+
+    private fun alarmIntent(): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_ALARM),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}

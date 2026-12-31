@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_camera"
+        android:shortcutShortLabel="@string/action_scan_short">
+        <intent
+            android:action="io.github.thanhkaiba.kaimem.OPEN_SCAN"
+            android:targetClass="io.github.thanhkaiba.kaimem.MainActivity"
+            android:targetPackage="io.github.thanhkaiba.kaimem" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_pencil"
+        android:shortcutShortLabel="@string/action_quick">
+        <intent
+            android:action="io.github.thanhkaiba.kaimem.OPEN_QUICK"
+            android:targetClass="io.github.thanhkaiba.kaimem.MainActivity"
+            android:targetPackage="io.github.thanhkaiba.kaimem" />
+    </shortcut>
+</shortcuts>

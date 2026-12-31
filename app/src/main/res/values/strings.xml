@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KaiMem</string>
+
+    <!-- Actions -->
+    <string name="action_scan">Chụp trang sổ</string>
+    <string name="action_scan_short">Chụp trang</string>
+    <string name="action_quick">Ghi nhanh</string>
+    <string name="action_done">Xong rồi</string>
+    <string name="action_later">Để sau</string>
+    <string name="action_drop">Không làm nữa</string>
+    <string name="action_five_minutes">Chỉ làm 5 phút</string>
+    <string name="action_edit">Sửa việc này</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_close">Đóng</string>
+    <string name="action_choose">Chọn</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="action_undo">Hoàn tác</string>
+
+    <!-- Dates -->
+    <string-array name="weekdays">
+        <item>Thứ Hai</item>
+        <item>Thứ Ba</item>
+        <item>Thứ Tư</item>
+        <item>Thứ Năm</item>
+        <item>Thứ Sáu</item>
+        <item>Thứ Bảy</item>
+        <item>Chủ nhật</item>
+    </string-array>
+    <string name="date_long">%1$s, %2$d tháng %3$d</string>
+    <string name="day_today">Hôm nay</string>
+    <string name="day_tomorrow">Ngày mai</string>
+    <string name="day_yesterday">Hôm qua</string>
+    <string name="due_time_day">%1$s %2$s</string>
+    <string name="due_none">Không hạn</string>
+    <string name="due_pick_date">Chọn ngày</string>
+    <string name="due_add">Thêm hạn</string>
+    <string name="due_add_time">Thêm giờ</string>
+    <string name="due_remove_time">Bỏ giờ</string>
+
+    <!-- Home -->
+    <string name="all_tasks">Tất cả việc</string>
+    <string name="settings">Cài đặt</string>
+    <string name="reason_due_now">Đến giờ rồi</string>
+    <string name="reason_due_today">Hạn hôm nay</string>
+    <string name="reason_planned">Bạn chọn sáng nay</string>
+    <string name="reason_carried">Còn từ hôm trước</string>
+    <string name="reason_anytime">Làm lúc nào cũng được</string>
+    <string name="first_step_label">Bước đầu · 2 phút</string>
+    <string name="now_others">Còn %1$d việc khác làm được lúc này</string>
+    <string name="now_next">Tiếp theo: %1$s · %2$s</string>
+    <string name="nothing_now_title">Lúc này không có việc nào</string>
+    <string name="nothing_now_text">Các việc còn lại đang chờ đến giờ hoặc bạn đã hẹn lại.</string>
+    <string name="how_title">Sổ để viết, app để nhắc</string>
+    <string name="how_step_1">Viết việc cần làm vào sổ. Vẽ một ô vuông ở đầu mỗi dòng là việc.</string>
+    <string name="how_step_2">Chụp trang sổ. App đọc các dòng có ô vuông và hỏi lại bạn trước khi lưu.</string>
+    <string name="how_step_3">App đưa ra từng việc một, đúng lúc. Làm xong thì tick vào sổ, tối chụp lại trang.</string>
+    <string name="notice_key">Thêm khóa API để app đọc được chữ trong sổ.</string>
+    <string name="notice_key_action">Mở cài đặt</string>
+    <string name="notice_notifications">Bật thông báo để được nhắc đúng lúc.</string>
+    <string name="notice_notifications_action">Bật</string>
+    <string name="key_needed_title">Cần khóa API để đọc trang</string>
+    <string name="key_needed_text">App dùng Claude để đọc chữ viết tay. Bạn thêm khóa API một lần trong Cài đặt. Khi chưa có khóa, bạn vẫn ghi việc được bằng Ghi nhanh.</string>
+
+    <!-- Quick note -->
+    <string name="quick_title">Ghi nhanh một việc</string>
+    <string name="quick_placeholder">Mai 9 giờ gọi anh Nam vụ hợp đồng</string>
+    <string name="quick_hint">Viết hoặc nói tự nhiên. App lưu ngay, rồi tự tách ngày giờ.</string>
+    <string name="quick_hint_no_key">Chưa có khóa API nên app lưu nguyên văn, không tách ngày giờ.</string>
+    <string name="quick_no_voice">Máy này không có tính năng nhận giọng nói.</string>
+    <string name="quick_voice">Nói thay vì gõ</string>
+    <string name="quick_save">Ghi lại</string>
+
+    <!-- Later -->
+    <string name="snooze_title">Để sau đến khi nào?</string>
+    <string name="snooze_title_after_start">Làm tiếp lúc nào?</string>
+    <string name="snooze_hour">Một giờ nữa</string>
+    <string name="snooze_evening">Tối nay</string>
+    <string name="snooze_tomorrow">Sáng mai</string>
+
+    <!-- Stuck -->
+    <string name="stuck_title">Việc này đã để sau vài lần. Điều gì đang cản bạn?</string>
+    <string name="stuck_too_big">Việc to quá</string>
+    <string name="stuck_unclear">Chưa rõ phải làm gì</string>
+    <string name="stuck_dread">Thấy ngại</string>
+    <string name="stuck_not_now">Chỉ là chưa phải lúc</string>
+    <string name="stuck_thinking">Đang tìm một bước nhỏ hơn…</string>
+    <string name="proposal_title">Thử bắt đầu thế này</string>
+    <string name="proposal_new_title">Viết lại việc</string>
+    <string name="proposal_accept">Dùng bước này</string>
+    <string name="proposal_keep">Giữ như cũ</string>
+    <string name="fallback_too_big">Viết ra giấy ba phần nhỏ của việc này, chọn phần dễ nhất</string>
+    <string name="fallback_unclear">Viết một câu: việc này xong thì trông như thế nào?</string>
+    <string name="fallback_dread">Hẹn giờ 2 phút, chỉ mở việc này ra và nhìn</string>
+
+    <!-- Edit -->
+    <string name="edit_title">Sửa việc</string>
+    <string name="edit_task">Việc cần làm</string>
+    <string name="edit_first_step">Bước đầu (làm trong 2 phút)</string>
+    <string name="edit_due">Hạn</string>
+
+    <!-- Page scan -->
+    <string name="scan_title">Trang sổ</string>
+    <string name="scan_review_title">Kiểm tra lại</string>
+    <string name="scan_pick_image">Chọn ảnh có sẵn</string>
+    <string name="scan_photo">Ảnh trang sổ</string>
+    <string name="scan_reading">Đang đọc chữ của bạn…</string>
+    <string name="scan_reading_sub">Có thể mất một lúc. Bạn sẽ được xem lại trước khi lưu.</string>
+    <string name="scan_new">Việc mới · %1$d</string>
+    <string name="scan_ticked">Đã tick trên giấy · %1$d</string>
+    <string name="scan_uncertain">Chữ khó đọc, bạn xem lại dòng này</string>
+    <string name="scan_already">%1$d dòng đã có sẵn trong app.</string>
+    <string name="scan_ticked_untracked">%1$d dòng đã tick từ trước, không thêm vào.</string>
+    <string name="scan_nothing_new">Trang này không có gì mới.</string>
+    <string name="scan_no_boxes">Không thấy dòng nào có ô vuông.</string>
+    <string name="scan_box_hint">App chỉ lấy những dòng bắt đầu bằng một ô vuông vẽ tay.</string>
+    <string name="scan_save_new">Lưu %1$d việc mới</string>
+    <string name="scan_save_done">Đánh dấu xong %1$d việc</string>
+    <string name="scan_save_both">Lưu %1$d việc mới · %2$d việc xong</string>
+    <string name="scan_error_image">Không mở được ảnh này.</string>
+
+    <!-- Model errors -->
+    <string name="ai_no_key">Chưa có khóa API. Thêm khóa trong Cài đặt để app đọc được trang.</string>
+    <string name="ai_bad_key">Khóa API không được chấp nhận. Bạn kiểm tra lại khóa trong Cài đặt.</string>
+    <string name="ai_no_credit">Tài khoản API đã hết tiền. Nạp thêm rồi thử lại.</string>
+    <string name="ai_network">Không kết nối được. Kiểm tra mạng rồi thử lại.</string>
+    <string name="ai_busy">Máy chủ đang bận. Thử lại sau ít phút.</string>
+    <string name="ai_refused">Claude từ chối đọc ảnh này.</string>
+    <string name="ai_bad_reply">Không đọc được trang này. Thử chụp lại gần và đủ sáng hơn.</string>
+    <string name="ai_service">Máy chủ báo lỗi. Thử lại sau.</string>
+
+    <!-- All tasks -->
+    <string name="tasks_today">Hôm nay</string>
+    <string name="tasks_upcoming">Sắp tới</string>
+    <string name="tasks_someday">Chưa có hạn</string>
+    <string name="tasks_done">Đã xong</string>
+    <string name="tasks_empty">Chưa có việc nào.</string>
+    <string name="tasks_snoozed">Hẹn lại %1$s</string>
+
+    <!-- Morning -->
+    <string name="morning_title">Ba việc cho hôm nay</string>
+    <string name="morning_text">Chọn những việc bạn sẽ làm, rồi chép tay vào trang hôm nay, nhớ vẽ ô vuông ở đầu dòng.</string>
+    <string name="morning_empty">Chưa có việc nào để chọn.</string>
+    <string name="morning_too_many">Ba việc là vừa. Chọn nhiều hơn thì dễ bỏ dở.</string>
+    <string name="morning_timed">Hôm nay có giờ hẹn</string>
+    <string name="morning_confirm">Đã chép vào sổ</string>
+
+    <!-- Evening -->
+    <string name="evening_bar">Cuối ngày</string>
+    <string name="evening_title">Hôm nay bạn xong %1$d việc</string>
+    <string name="evening_title_none">Xem lại hôm nay</string>
+    <string name="evening_text">Chụp trang hôm nay, app sẽ nhận các ô bạn đã tick.</string>
+    <string name="evening_scan">Chụp trang hôm nay</string>
+    <string name="evening_left">Còn lại · %1$d</string>
+    <string name="evening_tomorrow">Mai làm</string>
+    <string name="evening_split">Chia nhỏ</string>
+    <string name="evening_drop">Bỏ</string>
+    <string name="evening_done">Đã xong hôm nay</string>
+
+    <!-- Five minutes -->
+    <string name="focus_bar">Chỉ 5 phút</string>
+    <string name="focus_start_with">Bắt đầu bằng</string>
+    <string name="focus_finished">Hết 5 phút. Phần khó nhất là bắt đầu, và bạn đã qua rồi.</string>
+    <string name="focus_more">Làm tiếp 5 phút</string>
+    <string name="focus_stop">Dừng ở đây</string>
+
+    <!-- Messages -->
+    <string name="msg_done">Đã xong: %1$s</string>
+    <string name="msg_dropped">Đã bỏ việc này</string>
+    <string name="msg_snoozed">Hẹn lại %1$s</string>
+    <string name="msg_tomorrow">Đã chuyển sang ngày mai</string>
+    <string name="msg_noted">Đã ghi</string>
+    <string name="msg_key_saved">Đã lưu khóa API</string>
+    <string name="msg_scan_new">Đã lưu %1$d việc mới</string>
+    <string name="msg_scan_done">Đã đánh dấu xong %1$d việc</string>
+    <string name="msg_scan_both">Đã lưu %1$d việc mới, đánh dấu xong %2$d việc</string>
+
+    <!-- Settings -->
+    <string name="settings_key">Khóa API Claude</string>
+    <string name="settings_key_text">App dùng Claude để đọc chữ viết tay và gợi ý bước đầu. Bạn cần một khóa API riêng, tạo tại platform.claude.com. Phí tính theo lượt dùng và trả thẳng cho Anthropic.</string>
+    <string name="settings_key_label">Khóa API</string>
+    <string name="settings_key_save">Lưu khóa</string>
+    <string name="settings_key_saved">Đã có khóa</string>
+    <string name="settings_key_remove">Xóa khóa</string>
+    <string name="settings_privacy">Ảnh trang sổ và nội dung ghi nhanh được gửi tới Claude API của Anthropic để đọc. Danh sách việc và ảnh chỉ lưu trên máy này. Khóa được mã hóa trong máy.</string>
+    <string name="settings_times">Giờ nhắc hằng ngày</string>
+    <string name="settings_morning">Buổi sáng</string>
+    <string name="settings_morning_sub">Gợi ý ba việc cho hôm nay</string>
+    <string name="settings_evening">Buổi tối</string>
+    <string name="settings_evening_sub">Nhắc chụp trang hôm nay</string>
+    <string name="settings_notifications">Thông báo</string>
+    <string name="settings_notifications_off">Thông báo đang tắt, nên app không nhắc được việc nào.</string>
+    <string name="settings_version">KaiMem %1$s</string>
+
+    <!-- Notifications -->
+    <string name="channel_tasks">Nhắc việc</string>
+    <string name="channel_daily">Buổi sáng và buổi tối</string>
+    <string name="notify_due_title">Đến giờ</string>
+    <string name="notify_back_title">Bạn hẹn lại việc này</string>
+    <string name="notify_first_step">Bước đầu: %1$s</string>
+    <string name="notify_later_hour">Một giờ nữa</string>
+    <string name="notify_morning_title">Chọn ba việc cho hôm nay</string>
+    <string name="notify_morning_text">Bạn đang có %1$d việc. Chọn ba việc rồi chép vào sổ.</string>
+    <string name="notify_evening_title">Chụp trang hôm nay</string>
+    <string name="notify_evening_text">App sẽ nhận các ô bạn đã tick.</string>
+    <string name="notify_focus_title">Hết 5 phút</string>
+    <string name="notify_focus_text">Dừng ở đây cũng được.</string>
+
+    <!-- Widget -->
+    <string name="widget_name">KaiMem: việc bây giờ</string>
+    <string name="widget_description">Một việc cho lúc này, cùng nút chụp trang sổ và ghi nhanh.</string>
+    <string name="widget_label_now">BÂY GIỜ</string>
+    <string name="widget_empty">Lúc này không có việc nào</string>
+</resources>

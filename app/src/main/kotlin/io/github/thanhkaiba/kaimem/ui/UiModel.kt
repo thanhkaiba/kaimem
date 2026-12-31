@@ -1,0 +1,65 @@
+package io.github.thanhkaiba.kaimem.ui
+
+import io.github.thanhkaiba.kaimem.core.ai.StuckReason
+import io.github.thanhkaiba.kaimem.core.logic.NowPick
+import io.github.thanhkaiba.kaimem.core.model.DraftTask
+import io.github.thanhkaiba.kaimem.core.model.Task
+import java.io.File
+import java.time.ZonedDateTime
+
+/** Everything the home screen shows. */
+data class NowUi(
+    val now: ZonedDateTime,
+    val pick: NowPick?,
+    /** Other tasks that could also be done now. */
+    val others: Int,
+    /** The next task that is waiting for its set time. */
+    val nextTimed: Task?,
+    val openCount: Int,
+    val hasApiKey: Boolean,
+    val notificationsOn: Boolean,
+)
+
+/** The bottom sheet that is open, if any. */
+sealed interface Sheet {
+    data object None : Sheet
+    data object QuickAdd : Sheet
+
+    /** Choosing when a task comes back. [countsAsPostpone] is false after the person made a start. */
+    data class Snooze(val task: Task, val countsAsPostpone: Boolean) : Sheet
+
+    /** Asking what is in the way of a task that keeps being put off. */
+    data class StuckAsk(val task: Task) : Sheet
+    data class StuckThinking(val task: Task, val reason: StuckReason) : Sheet
+
+    /** A reworded task and smaller first step to accept or decline. */
+    data class StuckProposal(val task: Task, val title: String, val firstStep: String, val fromAi: Boolean) : Sheet
+    data class Edit(val task: Task) : Sheet
+}
+
+data class DraftRow(val key: Int, val draft: DraftTask, val included: Boolean = true)
+
+data class CompletedRow(val task: Task, val included: Boolean = true)
+
+/** Where a page scan is: nothing, being read, waiting for confirmation, or failed. */
+sealed interface ScanState {
+    data object Idle : ScanState
+    data class Reading(val image: File?) : ScanState
+    data class Review(
+        val pageId: String,
+        val image: File,
+        val drafts: List<DraftRow>,
+        val completed: List<CompletedRow>,
+        val alreadyTracked: Int,
+        val tickedUntracked: Int,
+        val note: String?,
+    ) : ScanState {
+        val newCount: Int get() = drafts.count { it.included && it.draft.title.isNotBlank() }
+        val doneCount: Int get() = completed.count { it.included }
+    }
+
+    data class Failed(val image: File?, val message: String, val needsKey: Boolean, val canRetry: Boolean) : ScanState
+}
+
+/** A short line shown at the bottom of the screen, optionally with an undo. */
+data class Message(val text: String, val undo: (suspend () -> Unit)? = null)

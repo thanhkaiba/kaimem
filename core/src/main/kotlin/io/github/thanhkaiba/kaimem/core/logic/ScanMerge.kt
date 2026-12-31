@@ -1,0 +1,64 @@
+package io.github.thanhkaiba.kaimem.core.logic
+
+import io.github.thanhkaiba.kaimem.core.ai.PageReading
+import io.github.thanhkaiba.kaimem.core.model.DraftTask
+import io.github.thanhkaiba.kaimem.core.model.Task
+
+/** What a page scan would change, shown to the person for confirmation before anything is saved. */
+data class ScanProposal(
+    /** Unticked lines the app does not know yet. */
+    val newTasks: List<DraftTask>,
+    /** Open tasks whose box is now ticked on paper. */
+    val completed: List<Task>,
+    /** Lines that are already tracked and need nothing. */
+    val alreadyTracked: Int,
+    /** Lines ticked on paper that the app never tracked; they are not added. */
+    val tickedUntracked: Int,
+    val note: String?,
+)
+
+object ScanMerge {
+    /**
+     * Compares what was read on the page with the tasks the app already tracks.
+     *
+     * The same page is photographed more than once (when written, and again in the evening), so a
+     * line is matched to a tracked task by the id the reader returned and, failing that, by a
+     * loose comparison of titles. Recently closed tasks are matched too: a task marked done in the
+     * app but not ticked on paper must not come back as new.
+     */
+    fun propose(reading: PageReading, tracked: List<Task>): ScanProposal {
+        val byId = tracked.associateBy { it.id }
+        val newTasks = mutableListOf<DraftTask>()
+        val completed = LinkedHashMap<String, Task>()
+        var alreadyTracked = 0
+        var tickedUntracked = 0
+
+        for (line in reading.lines) {
+            val title = line.title.trim()
+            if (title.isEmpty()) continue
+            val match = line.existingId?.let(byId::get)
+                ?: tracked.firstOrNull { Titles.same(it.title, title) }
+            when {
+                match != null && match.isOpen && line.checked -> completed[match.id] = match
+                match != null -> alreadyTracked++
+                line.checked -> tickedUntracked++
+                // The same line can appear twice in one reading (overlapping photos, a model slip).
+                newTasks.any { Titles.same(it.title, title) } -> alreadyTracked++
+                else -> newTasks += DraftTask(
+                    title = title,
+                    firstStep = line.firstStep?.trim()?.takeIf { it.isNotEmpty() },
+                    dueDate = line.dueDate,
+                    dueTime = line.dueTime,
+                    uncertain = line.uncertain,
+                )
+            }
+        }
+        return ScanProposal(newTasks, completed.values.toList(), alreadyTracked, tickedUntracked, reading.note)
+    }
+
+    /** The tasks worth showing the reader: open ones, and ones closed within [days] days. */
+    fun trackedForReading(tasks: List<Task>, nowMillis: Long, days: Long = 14): List<Task> {
+        val cutoff = nowMillis - days * 24 * 60 * 60 * 1000
+        return tasks.filter { it.isOpen || (it.closedAt ?: 0) >= cutoff }
+    }
+}
