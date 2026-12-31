@@ -297,6 +297,7 @@ private fun DraftLine(row: DraftRow, today: LocalDate, onToggle: () -> Unit, onC
                 SuggestedTime(
                     text = Format.due(suggested.toLocalDate(), suggested.toLocalTime(), today, res).orEmpty(),
                     onAccept = { onChange(draft.acceptSuggestion()) },
+                    modifier = Modifier.padding(top = 2.dp, end = 4.dp),
                     onDismiss = { onChange(draft.copy(suggestedAt = null)) },
                 )
             }
@@ -317,41 +318,6 @@ private fun DraftTask.pendingSuggestion(): LocalDateTime? {
 private fun DraftTask.acceptSuggestion(): DraftTask {
     val at = pendingSuggestion() ?: return this
     return copy(dueDate = at.toLocalDate(), dueTime = at.toLocalTime(), suggestedAt = null)
-}
-
-/**
- * A reminder time the reader proposes for a line that names none. It is drawn apart from the
- * task's own date so it cannot be mistaken for something the person wrote, and it turns into a
- * reminder only when accepted.
- */
-@Composable
-private fun SuggestedTime(text: String, onAccept: () -> Unit, onDismiss: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp, end = 4.dp),
-    ) {
-        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(KaiIcons.Spark, contentDescription = null, modifier = Modifier.width(18.dp))
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-            ) {
-                Text(stringResource(R.string.scan_suggest_label), style = MaterialTheme.typography.labelSmall)
-                Text(text, style = MaterialTheme.typography.titleSmall)
-            }
-            TextButton(onClick = onAccept, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Text(stringResource(R.string.scan_suggest_accept))
-            }
-            IconButton(onClick = onDismiss) {
-                Icon(KaiIcons.Close, contentDescription = stringResource(R.string.scan_suggest_dismiss), modifier = Modifier.width(18.dp))
-            }
-        }
-    }
 }
 
 /** The photographed page, shown short by default; a tap shows all of it. */

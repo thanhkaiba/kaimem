@@ -1,5 +1,6 @@
 package io.github.thanhkaiba.kaimem.core.logic
 
+import io.github.thanhkaiba.kaimem.core.model.Task
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -39,5 +40,17 @@ object Suggestions {
         if (at.isBefore(current.plusMinutes(MIN_LEAD_MINUTES))) return null
         if (dueDate == null && date.isAfter(now.toLocalDate().plusDays(MAX_DAYS_AHEAD))) return null
         return at
+    }
+
+    /**
+     * The proposal still on offer for a saved task, or null when there is nothing to ask: the
+     * task is closed, has a time of its own, or the proposed moment has passed. A date the task
+     * has gained since wins over the proposed one.
+     */
+    fun pending(task: Task, now: ZonedDateTime): LocalDateTime? {
+        val proposed = task.suggestedAt ?: return null
+        if (!task.isOpen || task.dueTime != null) return null
+        val at = LocalDateTime.of(task.dueDate ?: proposed.toLocalDate(), proposed.toLocalTime())
+        return at.takeIf { it.isAfter(now.toLocalDateTime()) }
     }
 }

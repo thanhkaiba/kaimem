@@ -120,7 +120,7 @@ class ScreenshotTest {
     @Composable
     private fun Home(ui: NowUi) = NowScreen(
         ui = ui, snackbar = SnackbarHostState(), onStartFive = {}, onDone = {}, onLater = {}, onDrop = {}, onEdit = {},
-        onScan = {}, onQuick = {}, onOpenTasks = {}, onOpenSettings = {}, onEnableNotifications = {},
+        onAcceptSuggestion = {}, onDismissSuggestion = {}, onScan = {}, onQuick = {}, onOpenTasks = {}, onOpenSettings = {}, onEnableNotifications = {},
     )
 
     @Test
@@ -129,6 +129,18 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "+night")
     fun nowDark() = shoot("02-now-dark") { Home(nowUi()) }
+
+    @Test
+    fun nowWithSuggestion() = shoot("17-now-suggestion") {
+        val bank = task("8", "Gọi ngân hàng hỏi về thẻ", "Tìm số tổng đài ở mặt sau thẻ").copy(suggestedAt = today.atTime(15, 0))
+        Home(nowUi(pick = bank).copy(pick = NowPick(bank, NowReason.ANYTIME), others = 0, nextTimed = null))
+    }
+
+    @Test
+    fun sheetEditWithSuggestion() = shootWithSheet(
+        "18-sheet-edit-suggestion",
+        Sheet.Edit(task("8", "Gọi ngân hàng hỏi về thẻ", "Tìm số tổng đài ở mặt sau thẻ").copy(suggestedAt = today.atTime(15, 0))),
+    )
 
     @Test
     fun firstRun() = shoot("03-first-run") { Home(nowUi(pick = null, hasKey = false, open = 0)) }

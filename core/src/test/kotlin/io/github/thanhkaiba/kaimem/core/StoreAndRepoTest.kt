@@ -1,6 +1,8 @@
 package io.github.thanhkaiba.kaimem.core
 
 import io.github.thanhkaiba.kaimem.core.logic.DayPlan
+import io.github.thanhkaiba.kaimem.core.logic.Reminders
+import io.github.thanhkaiba.kaimem.core.logic.Suggestions
 import io.github.thanhkaiba.kaimem.core.model.DraftTask
 import io.github.thanhkaiba.kaimem.core.model.TaskSource
 import io.github.thanhkaiba.kaimem.core.model.TaskStatus
@@ -10,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.nio.file.Files
 import java.time.Clock
+import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -152,6 +155,59 @@ class StoreAndRepoTest {
         repo.edit(second.id, "Ghi vội, đã sửa tay", null, null, null)
         repo.applyNoteParse(second.id, "ghi vội", listOf(DraftTask("Bản của máy")))
         assertEquals("Ghi vội, đã sửa tay", repo.task(second.id)!!.title)
+    }
+
+    @Test
+    fun `a proposed time waits on the task until it is accepted or declined`() = runTest {
+        val repo = repo(at(10))
+        val five = LocalDateTime.of(TODAY, LocalTime.of(17, 0))
+        val raw = repo.add(DraftTask("mua sữa, gọi ngân hàng"), TaskSource.QUICK)
+        val applied = repo.applyNoteParse(
+            raw.id,
+            raw.title,
+            listOf(DraftTask("Mua sữa", suggestedAt = five), DraftTask("Gọi ngân hàng", suggestedAt = five.minusHours(2))),
+        )
+        assertEquals(listOf(five, five.minusHours(2)), applied.map { it.suggestedAt })
+        val (milk, bank) = applied
+
+        // Waiting, it is not the task's time and reminds about nothing.
+        assertNull(repo.task(milk.id)!!.dueTime)
+        assertNull(Reminders.next(listOf(repo.task(milk.id)!!), LocalTime.of(7, 30), LocalTime.of(21, 0), at(10))?.taskId)
+        assertEquals(five, Suggestions.pending(repo.task(milk.id)!!, at(10)))
+
+        repo.acceptSuggestion(milk.id)
+        val accepted = repo.task(milk.id)!!
+        assertEquals(five, accepted.dueAt)
+        assertNull(accepted.suggestedAt)
+        assertEquals(milk.id, Reminders.next(listOf(accepted), LocalTime.of(7, 30), LocalTime.of(21, 0), at(10))?.taskId)
+
+        repo.dismissSuggestion(bank.id)
+        assertNull(repo.task(bank.id)!!.suggestedAt)
+        assertNull(repo.task(bank.id)!!.dueDate)
+    }
+
+    @Test
+    fun `a proposed time gives way to what the person does with the task`() = runTest {
+        val repo = repo(at(10))
+        val five = LocalDateTime.of(TODAY, LocalTime.of(17, 0))
+        val task = repo.add(DraftTask("Mua sữa", suggestedAt = five), TaskSource.QUICK)
+
+        // It has passed: nothing is offered, and accepting it sets no time in the past.
+        assertNull(Suggestions.pending(repo.task(task.id)!!, at(18)))
+        // A date the person adds is kept; only the time of day is still proposed.
+        repo.edit(task.id, "Mua sữa", null, TODAY.plusDays(2), null)
+        assertEquals(LocalDateTime.of(TODAY.plusDays(2), LocalTime.of(17, 0)), Suggestions.pending(repo.task(task.id)!!, at(18)))
+        // A time the person sets ends the offer.
+        repo.edit(task.id, "Mua sữa", null, TODAY.plusDays(2), LocalTime.of(8, 0))
+        assertNull(repo.task(task.id)!!.suggestedAt)
+
+        val closed = repo.add(DraftTask("Dọn bàn", suggestedAt = five), TaskSource.QUICK)
+        repo.markDone(closed.id)
+        assertNull(Suggestions.pending(repo.task(closed.id)!!, at(10)))
+
+        // Saved and read back from the file.
+        val kept = repo.add(DraftTask("Tưới cây", suggestedAt = five), TaskSource.QUICK)
+        assertEquals(five, repo().task(kept.id)!!.suggestedAt)
     }
 
     @Test

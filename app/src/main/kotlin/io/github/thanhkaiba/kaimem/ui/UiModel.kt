@@ -61,5 +61,8 @@ sealed interface ScanState {
     data class Failed(val image: File?, val message: String, val needsKey: Boolean, val canRetry: Boolean) : ScanState
 }
 
-/** A short line shown at the bottom of the screen, optionally with an undo. */
-data class Message(val text: String, val undo: (suspend () -> Unit)? = null)
+/**
+ * A short line shown at the bottom of the screen, optionally with one thing to do about it.
+ * The action is an undo unless [actionLabel] names something else.
+ */
+data class Message(val text: String, val action: (suspend () -> Unit)? = null, val actionLabel: String? = null)

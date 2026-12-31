@@ -67,7 +67,7 @@
     <!-- Quick note -->
     <string name="quick_title">Ghi nhanh một việc</string>
     <string name="quick_placeholder">Mai 9 giờ gọi anh Nam vụ hợp đồng</string>
-    <string name="quick_hint">Viết hoặc nói tự nhiên. App lưu ngay, rồi tự tách ngày giờ.</string>
+    <string name="quick_hint">Viết hoặc nói tự nhiên. App lưu ngay, tự tách ngày giờ, và gợi ý giờ nhắc nếu bạn không ghi.</string>
     <string name="quick_hint_no_key">Chưa có khóa API nên app lưu nguyên văn, không tách ngày giờ.</string>
     <string name="quick_no_voice">Máy này không có tính năng nhận giọng nói.</string>
     <string name="quick_voice">Nói thay vì gõ</string>
@@ -177,6 +177,8 @@
     <string name="msg_snoozed">Hẹn lại %1$s</string>
     <string name="msg_tomorrow">Đã chuyển sang ngày mai</string>
     <string name="msg_noted">Đã ghi</string>
+    <string name="msg_suggest">Gợi ý nhắc %1$s</string>
+    <string name="msg_reminder_set">Sẽ nhắc %1$s</string>
     <string name="msg_key_saved">Đã lưu khóa API</string>
     <string name="msg_scan_new">Đã lưu %1$d việc mới</string>
     <string name="msg_scan_done">Đã đánh dấu xong %1$d việc</string>

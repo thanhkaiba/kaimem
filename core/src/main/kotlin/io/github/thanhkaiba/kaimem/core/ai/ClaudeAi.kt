@@ -109,7 +109,17 @@ class ClaudeAi(
         )
         return decode(NoteReply.serializer(), reply).tasks
             .filter { it.title.isNotBlank() }
-            .map { DraftTask(it.title.trim(), it.firstStep.trim().ifEmpty { null }, parseDate(it.dueDate), parseTime(it.dueTime)) }
+            .map {
+                val dueDate = parseDate(it.dueDate)
+                val dueTime = parseTime(it.dueTime)
+                DraftTask(
+                    title = it.title.trim(),
+                    firstStep = it.firstStep.trim().ifEmpty { null },
+                    dueDate = dueDate,
+                    dueTime = dueTime,
+                    suggestedAt = Suggestions.usable(dueDate, dueTime, parseDate(it.suggestedDate), parseTime(it.suggestedTime), now),
+                )
+            }
     }
 
     override suspend fun unstick(task: Task, reason: StuckReason): Unstuck {
@@ -224,6 +234,8 @@ class ClaudeAi(
         val title: String,
         @SerialName("due_date") val dueDate: String? = null,
         @SerialName("due_time") val dueTime: String? = null,
+        @SerialName("suggested_date") val suggestedDate: String? = null,
+        @SerialName("suggested_time") val suggestedTime: String? = null,
         @SerialName("first_step") val firstStep: String = "",
     )
 

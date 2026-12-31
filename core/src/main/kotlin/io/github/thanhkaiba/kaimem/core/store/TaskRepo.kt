@@ -1,5 +1,6 @@
 package io.github.thanhkaiba.kaimem.core.store
 
+import io.github.thanhkaiba.kaimem.core.logic.Suggestions
 import io.github.thanhkaiba.kaimem.core.model.AppData
 import io.github.thanhkaiba.kaimem.core.model.DraftTask
 import io.github.thanhkaiba.kaimem.core.model.Page
@@ -73,8 +74,22 @@ class TaskRepo(
             dueDate = dueDate,
             // A time without a date has no meaning.
             dueTime = if (dueDate != null) dueTime else null,
+            // Once the person has set a time themselves, the proposed one is moot.
+            suggestedAt = if (dueDate != null && dueTime != null) null else it.suggestedAt,
         )
     }
+
+    /** Makes the proposed reminder time the task's own. A proposal that has passed is just cleared. */
+    suspend fun acceptSuggestion(id: String) = change(id) {
+        val at = Suggestions.pending(it, now())
+        if (at == null) {
+            it.copy(suggestedAt = null)
+        } else {
+            it.copy(dueDate = at.toLocalDate(), dueTime = at.toLocalTime(), suggestedAt = null)
+        }
+    }
+
+    suspend fun dismissSuggestion(id: String) = change(id) { it.copy(suggestedAt = null) }
 
     /** Replaces the wording and first step, and gives the task a fresh start. */
     suspend fun rewrite(id: String, title: String, firstStep: String) = change(id) {
@@ -116,23 +131,30 @@ class TaskRepo(
     /**
      * Applies what a model understood from a quick note that was first saved word for word as
      * [rawId]. The first draft replaces the raw task, unless the person has changed or closed it
-     * in the meantime; further drafts (one note, several tasks) are added.
+     * in the meantime; further drafts (one note, several tasks) are added. Returns the tasks as
+     * they now stand, or nothing when the parse was not applied.
      */
-    suspend fun applyNoteParse(rawId: String, rawTitle: String, drafts: List<DraftTask>) {
-        if (drafts.isEmpty()) return
+    suspend fun applyNoteParse(rawId: String, rawTitle: String, drafts: List<DraftTask>): List<Task> {
+        if (drafts.isEmpty()) return emptyList()
+        var applied = emptyList<Task>()
         store.update { data ->
             val raw = data.tasks.firstOrNull { it.id == rawId }
             if (raw == null || !raw.isOpen || raw.title != rawTitle) return@update data
             val first = drafts.first()
+            val dueDate = first.dueDate ?: raw.dueDate
+            val dueTime = if (dueDate != null) first.dueTime ?: raw.dueTime else null
             val replaced = raw.copy(
                 title = first.title.trim().ifEmpty { raw.title },
                 firstStep = first.firstStep ?: raw.firstStep,
-                dueDate = first.dueDate ?: raw.dueDate,
-                dueTime = if ((first.dueDate ?: raw.dueDate) != null) first.dueTime ?: raw.dueTime else null,
+                dueDate = dueDate,
+                dueTime = dueTime,
+                suggestedAt = first.suggestedAt.takeIf { dueTime == null },
             )
             val extra = drafts.drop(1).map { it.toTask(TaskSource.QUICK, null) }
+            applied = listOf(replaced) + extra
             data.copy(tasks = data.tasks.map { if (it.id == rawId) replaced else it } + extra)
         }
+        return applied
     }
 
     private fun DraftTask.toTask(source: TaskSource, pageId: String?) = Task(
@@ -141,6 +163,7 @@ class TaskRepo(
         firstStep = firstStep?.trim()?.takeIf(String::isNotEmpty),
         dueDate = dueDate,
         dueTime = if (dueDate != null) dueTime else null,
+        suggestedAt = suggestedAt.takeIf { dueDate == null || dueTime == null },
         source = source,
         pageId = pageId,
         createdAt = clock.millis(),

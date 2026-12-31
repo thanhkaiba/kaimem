@@ -44,6 +44,11 @@ data class Task(
     val postponeCount: Int = 0,
     /** The day this task was picked as one of the day's few tasks. */
     @Serializable(LocalDateIso::class) val plannedFor: LocalDate? = null,
+    /**
+     * A reminder time proposed for a task that names none, still waiting for the person's answer.
+     * It reminds about nothing until it is accepted and becomes the task's due time.
+     */
+    @Serializable(LocalDateTimeIso::class) val suggestedAt: LocalDateTime? = null,
 ) {
     val isOpen: Boolean get() = status == TaskStatus.OPEN
 
@@ -85,6 +90,12 @@ object LocalDateIso : KSerializer<LocalDate> {
     override val descriptor = PrimitiveSerialDescriptor("LocalDate", PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: LocalDate) = encoder.encodeString(value.toString())
     override fun deserialize(decoder: Decoder): LocalDate = LocalDate.parse(decoder.decodeString())
+}
+
+object LocalDateTimeIso : KSerializer<LocalDateTime> {
+    override val descriptor = PrimitiveSerialDescriptor("LocalDateTime", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: LocalDateTime) = encoder.encodeString(value.toString())
+    override fun deserialize(decoder: Decoder): LocalDateTime = LocalDateTime.parse(decoder.decodeString())
 }
 
 object LocalTimeIso : KSerializer<LocalTime> {

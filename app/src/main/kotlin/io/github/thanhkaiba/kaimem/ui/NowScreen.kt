@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import io.github.thanhkaiba.kaimem.Format
 import io.github.thanhkaiba.kaimem.R
 import io.github.thanhkaiba.kaimem.core.logic.NowPick
+import io.github.thanhkaiba.kaimem.core.logic.Suggestions
 import io.github.thanhkaiba.kaimem.core.logic.NowReason
 import io.github.thanhkaiba.kaimem.core.model.Task
 
@@ -54,6 +55,8 @@ fun NowScreen(
     onLater: (Task) -> Unit,
     onDrop: (Task) -> Unit,
     onEdit: (Task) -> Unit,
+    onAcceptSuggestion: (Task) -> Unit,
+    onDismissSuggestion: (Task) -> Unit,
     onScan: () -> Unit,
     onQuick: () -> Unit,
     onOpenTasks: () -> Unit,
@@ -125,7 +128,7 @@ fun NowScreen(
 
             val pick = ui.pick
             if (pick != null) {
-                NowCard(pick, ui, onStartFive, onDone, onLater, onDrop, onEdit)
+                NowCard(pick, ui, onStartFive, onDone, onLater, onDrop, onEdit, onAcceptSuggestion, onDismissSuggestion)
                 if (ui.others > 0) {
                     TextButton(onClick = onOpenTasks, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                         Text(
@@ -181,6 +184,8 @@ private fun NowCard(
     onLater: (Task) -> Unit,
     onDrop: (Task) -> Unit,
     onEdit: (Task) -> Unit,
+    onAcceptSuggestion: (Task) -> Unit,
+    onDismissSuggestion: (Task) -> Unit,
 ) {
     val task = pick.task
     val res = LocalResources.current
@@ -208,6 +213,14 @@ private fun NowCard(
             if (due != null) {
                 Spacer(Modifier.height(6.dp))
                 Text(due, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Suggestions.pending(task, ui.now)?.let { at ->
+                Spacer(Modifier.height(12.dp))
+                SuggestedTime(
+                    text = Format.due(at.toLocalDate(), at.toLocalTime(), ui.now.toLocalDate(), res).orEmpty(),
+                    onAccept = { onAcceptSuggestion(task) },
+                    onDismiss = { onDismissSuggestion(task) },
+                )
             }
 
             task.firstStep?.let { step ->

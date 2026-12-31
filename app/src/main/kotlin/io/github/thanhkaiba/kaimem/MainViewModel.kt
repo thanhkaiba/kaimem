@@ -10,6 +10,7 @@ import io.github.thanhkaiba.kaimem.core.logic.NowPicker
 import io.github.thanhkaiba.kaimem.core.logic.ScanMerge
 import io.github.thanhkaiba.kaimem.core.logic.Snooze
 import io.github.thanhkaiba.kaimem.core.logic.SnoozeChoice
+import io.github.thanhkaiba.kaimem.core.logic.Suggestions
 import io.github.thanhkaiba.kaimem.core.model.DraftTask
 import io.github.thanhkaiba.kaimem.core.model.Task
 import io.github.thanhkaiba.kaimem.core.model.TaskSource
@@ -104,8 +105,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun text(id: Int, vararg args: Any): String = app.getString(id, *args)
 
-    private fun say(text: String, undo: (suspend () -> Unit)? = null) {
-        messageChannel.trySend(Message(text, undo))
+    private fun say(text: String, actionLabel: String? = null, action: (suspend () -> Unit)? = null) {
+        messageChannel.trySend(Message(text, action, actionLabel))
     }
 
     // Navigation requests
@@ -243,12 +244,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         app.scope.launch {
             try {
                 val ai = app.ai() ?: return@launch
-                repo.applyNoteParse(raw.id, raw.title, ai.parseNote(note, repo.now()))
+                val tasks = repo.applyNoteParse(raw.id, raw.title, ai.parseNote(note, repo.now()))
+                offerSuggestedTime(tasks)
             } catch (e: AiException) {
                 if (e.kind == AiException.Kind.BAD_KEY || e.kind == AiException.Kind.NO_CREDIT) say(aiMessage(e.kind))
             }
         }
     }
+
+    /**
+     * A note that names no time comes back with a proposed reminder time. It is offered once
+     * here, right after the note is saved; if the moment passes, it stays on the task and is
+     * offered again on the home card and when the task is edited.
+     */
+    private fun offerSuggestedTime(tasks: List<Task>) {
+        val now = repo.now()
+        val task = tasks.firstOrNull { Suggestions.pending(it, now) != null } ?: return
+        val at = Suggestions.pending(task, now) ?: return
+        val whenText = Format.due(at.toLocalDate(), at.toLocalTime(), now.toLocalDate(), app.resources).orEmpty()
+        say(text(R.string.msg_suggest, whenText), text(R.string.scan_suggest_accept)) { acceptSuggestionNow(task) }
+    }
+
+    fun acceptSuggestion(task: Task) = viewModelScope.launch { acceptSuggestionNow(task) }
+
+    private suspend fun acceptSuggestionNow(task: Task) {
+        repo.acceptSuggestion(task.id)
+        val set = repo.task(task.id)?.dueAt ?: return
+        val whenText = Format.due(set.toLocalDate(), set.toLocalTime(), repo.now().toLocalDate(), app.resources).orEmpty()
+        say(text(R.string.msg_reminder_set, whenText))
+    }
+
+    fun dismissSuggestion(task: Task) = viewModelScope.launch { repo.dismissSuggestion(task.id) }
 
     // Five-minute start
 
@@ -352,7 +378,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scanInput = null
         scanState.value = ScanState.Idle
         viewModelScope.launch {
-            val drafts = review.drafts.filter { it.included && it.draft.title.isNotBlank() }.map { it.draft }
+            // A proposed time the person did not take on this screen was declined, so it is not kept.
+            val drafts = review.drafts.filter { it.included && it.draft.title.isNotBlank() }
+                .map { it.draft.copy(suggestedAt = null) }
             val doneIds = review.completed.filter { it.included }.map { it.task.id }
             repo.addPage(review.pageId, review.image.name)
             repo.addAll(drafts, TaskSource.PAGE, review.pageId)

@@ -157,6 +157,28 @@ class ClaudeAiTest {
     }
 
     @Test
+    fun `a note without a time comes back with a proposed reminder time`() = runBlocking {
+        replies += message(
+            "end_turn",
+            """{"tasks":[
+              {"title":"Gọi ngân hàng hỏi thẻ","due_date":null,"due_time":null,"suggested_date":"2026-12-31","suggested_time":"15:00","first_step":"Tìm số tổng đài"},
+              {"title":"Họp nhóm","due_date":"2027-01-02","due_time":"09:00","suggested_date":"2027-01-02","suggested_time":"08:30","first_step":"Mở lịch"},
+              {"title":"Mua sữa","due_date":null,"due_time":null,"suggested_date":"2026-12-31","suggested_time":"08:00","first_step":"Ghi vào danh sách"}
+            ]}""",
+        )
+        val drafts = ai.parseNote("gọi ngân hàng hỏi thẻ, 9h thứ 7 họp nhóm, mua sữa", at(10))
+        // Kept for the untimed task; dropped where the note names a time or the moment has passed.
+        assertEquals(listOf(LocalDateTime.of(TODAY, LocalTime.of(15, 0)), null, null), drafts.map { it.suggestedAt })
+        assertNull(drafts[0].dueDate)
+        val item = seen.single().body.getValue("output_config").jsonObject.getValue("format").jsonObject
+            .getValue("schema").jsonObject.getValue("properties").jsonObject.getValue("tasks").jsonObject.getValue("items").jsonObject
+        assertEquals(
+            setOf("title", "due_date", "due_time", "suggested_date", "suggested_time", "first_step"),
+            item.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet(),
+        )
+    }
+
+    @Test
     fun `two schema failures in a row give up`() {
         replies += message("schema_enforcement_failed")
         replies += message("schema_enforcement_failed")

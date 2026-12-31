@@ -45,11 +45,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalResources
 import io.github.thanhkaiba.kaimem.Format
 import io.github.thanhkaiba.kaimem.R
 import io.github.thanhkaiba.kaimem.core.ai.StuckReason
 import io.github.thanhkaiba.kaimem.core.logic.Snooze
 import io.github.thanhkaiba.kaimem.core.logic.SnoozeChoice
+import io.github.thanhkaiba.kaimem.core.logic.Suggestions
 import io.github.thanhkaiba.kaimem.core.model.Task
 import java.time.LocalDate
 import java.time.LocalTime
@@ -90,7 +92,7 @@ fun SheetHost(sheet: Sheet, now: ZonedDateTime, morning: LocalTime, hasApiKey: B
                 is Sheet.StuckAsk -> StuckAsk(sheet.task, actions.stuckReason, actions.notNow)
                 is Sheet.StuckThinking -> StuckThinking()
                 is Sheet.StuckProposal -> StuckProposal(sheet, actions.acceptProposal, actions.keepAsIs)
-                is Sheet.Edit -> EditTask(sheet.task, now.toLocalDate(), actions.saveEdit, actions.drop)
+                is Sheet.Edit -> EditTask(sheet.task, now, actions.saveEdit, actions.drop)
             }
         }
     }
@@ -247,10 +249,12 @@ private fun StuckProposal(sheet: Sheet.StuckProposal, onAccept: (Sheet.StuckProp
 @Composable
 private fun EditTask(
     task: Task,
-    today: LocalDate,
+    now: ZonedDateTime,
     onSave: (Task, String, String, LocalDate?, LocalTime?) -> Unit,
     onDrop: (Task) -> Unit,
 ) {
+    val today = now.toLocalDate()
+    val res = LocalResources.current
     var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
     var step by rememberSaveable(task.id) { mutableStateOf(task.firstStep.orEmpty()) }
     var date by remember(task.id) { mutableStateOf(task.dueDate) }
@@ -278,6 +282,14 @@ private fun EditTask(
     SectionLabel(stringResource(R.string.edit_due))
     Spacer(Modifier.height(4.dp))
     DueEditor(date, time, today, onChange = { d, t -> date = d; time = t })
+    // Offered against what is in the fields now; taking it fills them in, and saving keeps it.
+    Suggestions.pending(task.copy(dueDate = date, dueTime = time), now)?.let { at ->
+        Spacer(Modifier.height(8.dp))
+        SuggestedTime(
+            text = Format.due(at.toLocalDate(), at.toLocalTime(), today, res).orEmpty(),
+            onAccept = { date = at.toLocalDate(); time = at.toLocalTime() },
+        )
+    }
     Spacer(Modifier.height(24.dp))
     PrimaryButton(
         stringResource(R.string.action_save),

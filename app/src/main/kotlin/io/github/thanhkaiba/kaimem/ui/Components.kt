@@ -28,6 +28,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -287,4 +288,39 @@ fun TimeDialog(initial: LocalTime, onDismiss: () -> Unit, onPicked: (LocalTime) 
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
         text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state) } },
     )
+}
+
+/**
+ * A reminder time proposed for a task that names none. It is drawn apart from the task's own
+ * date so it cannot be mistaken for something the person wrote, and it turns into a reminder only
+ * when accepted. Without [onDismiss] the offer cannot be declined here, only taken or left.
+ */
+@Composable
+fun SuggestedTime(text: String, onAccept: () -> Unit, modifier: Modifier = Modifier, onDismiss: (() -> Unit)? = null) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(start = 12.dp, end = if (onDismiss == null) 4.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(KaiIcons.Spark, contentDescription = null, modifier = Modifier.width(18.dp))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Text(stringResource(R.string.scan_suggest_label), style = MaterialTheme.typography.labelSmall)
+                Text(text, style = MaterialTheme.typography.titleSmall)
+            }
+            TextButton(onClick = onAccept, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(stringResource(R.string.scan_suggest_accept))
+            }
+            if (onDismiss != null) {
+                IconButton(onClick = onDismiss) {
+                    Icon(KaiIcons.Close, contentDescription = stringResource(R.string.scan_suggest_dismiss), modifier = Modifier.width(18.dp))
+                }
+            }
+        }
+    }
 }

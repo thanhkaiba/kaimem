@@ -136,10 +136,11 @@ fun KaiMemRoot(vm: MainViewModel) {
             scope.launch {
                 val result = snackbar.showSnackbar(
                     message = message.text,
-                    actionLabel = if (message.undo != null) undoLabel else null,
-                    duration = SnackbarDuration.Short,
+                    actionLabel = if (message.action != null) message.actionLabel ?: undoLabel else null,
+                    // An offer needs longer to read than a confirmation.
+                    duration = if (message.actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
                 )
-                if (result == SnackbarResult.ActionPerformed) message.undo?.invoke()
+                if (result == SnackbarResult.ActionPerformed) message.action?.invoke()
             }
         }
     }
@@ -157,6 +158,8 @@ fun KaiMemRoot(vm: MainViewModel) {
                 onLater = { vm.later(it) },
                 onDrop = { vm.drop(it) },
                 onEdit = { vm.showEdit(it) },
+                onAcceptSuggestion = { vm.acceptSuggestion(it) },
+                onDismissSuggestion = { vm.dismissSuggestion(it) },
                 onScan = ::scanPage,
                 onQuick = { vm.showQuickAdd() },
                 onOpenTasks = { nav.goTo(Routes.TASKS) },
