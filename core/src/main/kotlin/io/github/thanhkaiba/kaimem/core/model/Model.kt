@@ -74,6 +74,11 @@ data class DraftTask(
     val dueTime: LocalTime? = null,
     /** The reader had to guess at least one word. */
     val uncertain: Boolean = false,
+    /**
+     * A reminder time the reader proposes for a task whose text names none. It is only an offer:
+     * it becomes the task's time when the person accepts it, and is dropped otherwise.
+     */
+    val suggestedAt: LocalDateTime? = null,
 )
 
 object LocalDateIso : KSerializer<LocalDate> {

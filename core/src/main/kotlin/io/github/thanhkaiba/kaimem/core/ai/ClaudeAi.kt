@@ -22,6 +22,7 @@ import com.anthropic.models.beta.messages.BetaOutputConfig
 import com.anthropic.models.beta.messages.BetaStopReason
 import com.anthropic.models.beta.messages.BetaTextBlockParam
 import com.anthropic.models.beta.messages.MessageCreateParams
+import io.github.thanhkaiba.kaimem.core.logic.Suggestions
 import io.github.thanhkaiba.kaimem.core.model.DraftTask
 import io.github.thanhkaiba.kaimem.core.model.Task
 import kotlinx.coroutines.Dispatchers
@@ -78,14 +79,21 @@ class ClaudeAi(
         val parsed = decode(PageReply.serializer(), reply)
         return PageReading(
             lines = parsed.items.map { item ->
+                val dueDate = parseDate(item.dueDate)
+                val dueTime = parseTime(item.dueTime)
                 PageLine(
                     title = item.title,
                     checked = item.checked,
-                    dueDate = parseDate(item.dueDate),
-                    dueTime = parseTime(item.dueTime),
+                    dueDate = dueDate,
+                    dueTime = dueTime,
                     firstStep = item.firstStep,
                     uncertain = item.uncertain,
                     existingId = item.existingId?.let { aliases[it.trim()]?.id },
+                    suggestedAt = if (item.checked) {
+                        null
+                    } else {
+                        Suggestions.usable(dueDate, dueTime, parseDate(item.suggestedDate), parseTime(item.suggestedTime), now)
+                    },
                 )
             },
             note = parsed.pageNote?.trim()?.takeIf { it.isNotEmpty() },
@@ -201,6 +209,8 @@ class ClaudeAi(
         val checked: Boolean = false,
         @SerialName("due_date") val dueDate: String? = null,
         @SerialName("due_time") val dueTime: String? = null,
+        @SerialName("suggested_date") val suggestedDate: String? = null,
+        @SerialName("suggested_time") val suggestedTime: String? = null,
         @SerialName("first_step") val firstStep: String? = null,
         val uncertain: Boolean = false,
         @SerialName("existing_id") val existingId: String? = null,

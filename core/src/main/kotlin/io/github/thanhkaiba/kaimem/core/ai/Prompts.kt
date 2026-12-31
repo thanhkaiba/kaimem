@@ -23,6 +23,21 @@ internal object Prompts {
             "null. When the text gives no date, both are null: a made-up deadline produces a reminder " +
             "the person never asked for."
 
+    private const val SUGGEST_RULE =
+        "suggested_date and suggested_time are your proposal for when to remind the person about " +
+            "a line that names no time. The app shows the proposal next to the line and it becomes a " +
+            "reminder only if the person accepts it, so it does not belong in due_date or due_time. " +
+            "Fill both when due_time is null and the box is not ticked; leave both null when the line " +
+            "states a time or is ticked. When the line states a date without a time, suggested_date is " +
+            "that date. Pick the moment from what the task involves: dealing with an office, a bank, a " +
+            "clinic or a business falls within their working hours; an errand or a purchase fits the " +
+            "end of the working day; something done at home fits the evening; a task that gives no " +
+            "clue goes to 09:00. Take the soonest such moment that is at least an hour after the " +
+            "current time and between 07:00 and 21:00, today if it still fits and otherwise the next " +
+            "day that does. The person forgets things and puts them off, which is why a line with no " +
+            "time still deserves a reminder, but several reminders arriving together get dismissed " +
+            "together: give the untimed lines of a page different times, at least 30 minutes apart."
+
     val READ_PAGE_SYSTEM = """
         You read photos of pages from a person's paper notebook for KaiMem, a to-do app. The person
         thinks and writes by hand, mostly in Vietnamese, and the app's job is to remind them at the
@@ -39,6 +54,7 @@ internal object Prompts {
           translate, shorten or complete it. Leave the date and time words in the title.
         - checked: true when the box is ticked, crossed, filled in, or the line is struck through.
         - $DUE_RULE
+        - $SUGGEST_RULE
         - $FIRST_STEP_RULE
         - uncertain: true when you had to guess any word of the title. Guessing is fine and
           expected with handwriting; marking the guess is what lets the person catch it.
@@ -136,6 +152,8 @@ internal object Prompts {
                         "checked" to mapOf("type" to "boolean"),
                         "due_date" to nullableString,
                         "due_time" to nullableString,
+                        "suggested_date" to nullableString,
+                        "suggested_time" to nullableString,
                         "first_step" to mapOf("type" to "string"),
                         "uncertain" to mapOf("type" to "boolean"),
                         "existing_id" to nullableString,

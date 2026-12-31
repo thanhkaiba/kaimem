@@ -3,6 +3,7 @@ package io.github.thanhkaiba.kaimem.core.ai
 import io.github.thanhkaiba.kaimem.core.model.DraftTask
 import io.github.thanhkaiba.kaimem.core.model.Task
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -18,6 +19,8 @@ data class PageLine(
     val uncertain: Boolean = false,
     /** The id of the already tracked task this line is, when the reader recognised it. */
     val existingId: String? = null,
+    /** When the reader would remind about a line that names no time; see [DraftTask.suggestedAt]. */
+    val suggestedAt: LocalDateTime? = null,
 )
 
 data class PageReading(

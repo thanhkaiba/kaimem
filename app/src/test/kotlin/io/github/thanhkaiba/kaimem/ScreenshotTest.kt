@@ -142,9 +142,9 @@ class ScreenshotTest {
             pageId = "p",
             image = pagePhoto(),
             drafts = listOf(
-                DraftRow(0, DraftTask("Gửi hợp đồng cho chị Lan", "Mở file hợp đồng", today)),
+                DraftRow(0, DraftTask("Gửi hợp đồng cho chị Lan", "Mở file hợp đồng", today, suggestedAt = today.atTime(10, 30))),
                 DraftRow(1, DraftTask("Gọi anh Nam vụ bảo hành", null, today, LocalTime.of(14, 0))),
-                DraftRow(2, DraftTask("Mua quà sinh nhật mẹ", null, today.plusDays(3), uncertain = true)),
+                DraftRow(2, DraftTask("Mua quà sinh nhật mẹ", null, uncertain = true, suggestedAt = today.atTime(17, 30))),
             ),
             completed = listOf(CompletedRow(report)),
             alreadyTracked = 2,

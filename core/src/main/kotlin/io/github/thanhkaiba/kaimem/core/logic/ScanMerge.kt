@@ -50,6 +50,7 @@ object ScanMerge {
                     dueDate = line.dueDate,
                     dueTime = line.dueTime,
                     uncertain = line.uncertain,
+                    suggestedAt = line.suggestedAt,
                 )
             }
         }

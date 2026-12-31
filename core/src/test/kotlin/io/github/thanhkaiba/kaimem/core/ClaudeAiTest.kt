@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.net.InetSocketAddress
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.Base64
 import kotlin.test.AfterTest
@@ -77,9 +78,9 @@ class ClaudeAiTest {
 
     private val pageJson = """
         {"items":[
-          {"title":"Gọi anh Nam vụ hợp đồng","checked":true,"due_date":null,"due_time":null,"first_step":"Mở danh bạ","uncertain":false,"existing_id":"t1"},
-          {"title":"Nộp báo cáo thuế","checked":false,"due_date":"2027-01-15","due_time":"9:00","first_step":"Mở thư mục hóa đơn","uncertain":true,"existing_id":null},
-          {"title":"Mua sữa","checked":false,"due_date":"thứ 6","due_time":"sáng","first_step":"Ghi vào danh sách","uncertain":false,"existing_id":"t9"}
+          {"title":"Gọi anh Nam vụ hợp đồng","checked":true,"due_date":null,"due_time":null,"suggested_date":"2027-01-01","suggested_time":"09:00","first_step":"Mở danh bạ","uncertain":false,"existing_id":"t1"},
+          {"title":"Nộp báo cáo thuế","checked":false,"due_date":"2027-01-15","due_time":"9:00","suggested_date":"2027-01-15","suggested_time":"10:00","first_step":"Mở thư mục hóa đơn","uncertain":true,"existing_id":null},
+          {"title":"Mua sữa","checked":false,"due_date":"thứ 6","due_time":"sáng","suggested_date":"2027-01-01","suggested_time":"17:30","first_step":"Ghi vào danh sách","uncertain":false,"existing_id":"t9"}
         ],"page_note":null}
     """.trimIndent()
 
@@ -109,7 +110,10 @@ class ClaudeAiTest {
         assertEquals(JsonPrimitive(false), schema["additionalProperties"])
         val item = schema.getValue("properties").jsonObject.getValue("items").jsonObject.getValue("items").jsonObject
         assertEquals(
-            setOf("title", "checked", "due_date", "due_time", "first_step", "uncertain", "existing_id"),
+            setOf(
+                "title", "checked", "due_date", "due_time", "suggested_date", "suggested_time",
+                "first_step", "uncertain", "existing_id",
+            ),
             item.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet(),
         )
 
@@ -132,6 +136,11 @@ class ClaudeAiTest {
         // A date or time that is not in the agreed form is dropped.
         assertNull(reading.lines[2].dueDate)
         assertNull(reading.lines[2].dueTime)
+        // A proposed time is kept only for an unticked line that names no time of its own.
+        assertEquals(
+            listOf(null, null, LocalDateTime.of(2027, 1, 1, 17, 30)),
+            reading.lines.map { it.suggestedAt },
+        )
         assertNull(reading.note)
     }
 

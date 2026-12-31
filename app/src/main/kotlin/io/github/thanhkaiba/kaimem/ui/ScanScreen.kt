@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * After a page is photographed: what the app read, for the person to check before it is saved.
@@ -194,6 +198,22 @@ private fun Review(
     if (state.drafts.isNotEmpty()) {
         SectionLabel(stringResource(R.string.scan_new, state.drafts.size))
         Spacer(Modifier.height(4.dp))
+        val offered = state.drafts.filter { it.included && it.draft.pendingSuggestion() != null }
+        if (offered.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.scan_suggest_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                if (offered.size > 1) {
+                    TextButton(onClick = { offered.forEach { onChangeDraft(it.key, it.draft.acceptSuggestion()) } }) {
+                        Text(stringResource(R.string.scan_suggest_accept_all))
+                    }
+                }
+            }
+        }
         for (row in state.drafts) {
             DraftLine(row, today, { onToggleDraft(row.key) }, { onChangeDraft(row.key, it) })
         }
@@ -272,6 +292,64 @@ private fun DraftLine(row: DraftRow, today: LocalDate, onToggle: () -> Unit, onC
             if (editingDue) {
                 DueEditor(draft.dueDate, draft.dueTime, today, onChange = { d, t -> onChange(draft.copy(dueDate = d, dueTime = t)) })
             }
+            val suggested = draft.pendingSuggestion()
+            if (suggested != null && row.included) {
+                SuggestedTime(
+                    text = Format.due(suggested.toLocalDate(), suggested.toLocalTime(), today, res).orEmpty(),
+                    onAccept = { onChange(draft.acceptSuggestion()) },
+                    onDismiss = { onChange(draft.copy(suggestedAt = null)) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The reminder time on offer for a draft, or null once the task has a time or the offer was
+ * declined. A date the person set meanwhile wins over the proposed one.
+ */
+private fun DraftTask.pendingSuggestion(): LocalDateTime? {
+    val at = suggestedAt ?: return null
+    if (dueTime != null) return null
+    return LocalDateTime.of(dueDate ?: at.toLocalDate(), at.toLocalTime())
+}
+
+private fun DraftTask.acceptSuggestion(): DraftTask {
+    val at = pendingSuggestion() ?: return this
+    return copy(dueDate = at.toLocalDate(), dueTime = at.toLocalTime(), suggestedAt = null)
+}
+
+/**
+ * A reminder time the reader proposes for a line that names none. It is drawn apart from the
+ * task's own date so it cannot be mistaken for something the person wrote, and it turns into a
+ * reminder only when accepted.
+ */
+@Composable
+private fun SuggestedTime(text: String, onAccept: () -> Unit, onDismiss: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp, end = 4.dp),
+    ) {
+        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(KaiIcons.Spark, contentDescription = null, modifier = Modifier.width(18.dp))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Text(stringResource(R.string.scan_suggest_label), style = MaterialTheme.typography.labelSmall)
+                Text(text, style = MaterialTheme.typography.titleSmall)
+            }
+            TextButton(onClick = onAccept, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(stringResource(R.string.scan_suggest_accept))
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(KaiIcons.Close, contentDescription = stringResource(R.string.scan_suggest_dismiss), modifier = Modifier.width(18.dp))
+            }
         }
     }
 }
@@ -299,7 +377,7 @@ private fun PagePhoto(file: File?) {
                 .height(200.dp)
                 .clip(shape),
         ) {
-            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxSize()) {}
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxSize()) {}
         }
     } else {
         Image(
