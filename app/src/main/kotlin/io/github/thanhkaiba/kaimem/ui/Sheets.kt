@@ -286,7 +286,7 @@ private fun EditTask(
         enabled = title.isNotBlank(),
     )
     if (task.isOpen) {
-        TextButton(onClick = { onDrop(task) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(onClick = { onDrop(task) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.action_drop), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
