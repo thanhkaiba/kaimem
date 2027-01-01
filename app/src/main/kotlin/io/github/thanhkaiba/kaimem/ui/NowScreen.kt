@@ -113,7 +113,7 @@ fun NowScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (!ui.hasApiKey) {
+            if (!ui.aiReady) {
                 Notice(
                     KaiIcons.Key,
                     stringResource(R.string.notice_key),

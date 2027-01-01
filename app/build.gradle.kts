@@ -14,8 +14,10 @@ android {
         applicationId = "io.github.thanhkaiba.kaimem"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+        // Claude Code only exists for 64-bit machines, and so do the files that run it.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     signingConfigs {
@@ -43,7 +45,13 @@ android {
         compose = true
     }
 
+    // The small Linux folder Claude Code runs in is unpacked by tar, which needs it as it is.
+    androidResources { noCompress += "rootfs" }
+
     packaging {
+        // proot has to be a real file on the phone before Android lets it run.
+        jniLibs.useLegacyPackaging = true
+        jniLibs.keepDebugSymbols += "**/*.so"
         resources {
             // Licence and index files that several libraries ship under the same name.
             excludes += setOf(

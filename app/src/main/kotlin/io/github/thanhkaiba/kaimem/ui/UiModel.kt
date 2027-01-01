@@ -16,7 +16,7 @@ data class NowUi(
     /** The next task that is waiting for its set time. */
     val nextTimed: Task?,
     val openCount: Int,
-    val hasApiKey: Boolean,
+    val aiReady: Boolean,
     val notificationsOn: Boolean,
     /** The daily step worth offering at this hour, if any. */
     val dayStep: DayStep? = null,

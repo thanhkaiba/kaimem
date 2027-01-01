@@ -13,15 +13,22 @@ import javax.crypto.spec.GCMParameterSpec
  * Encrypts small secrets with a key that lives in the Android Keystore and never leaves it, so
  * the API key is not readable from the app's files.
  */
-internal class KeyVault {
-    fun encrypt(plain: String): String {
+/** Keeps a secret unreadable at rest. */
+internal interface Vault {
+    fun encrypt(plain: String): String
+
+    fun decrypt(stored: String): String
+}
+
+internal class KeyVault : Vault {
+    override fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val sealed = cipher.doFinal(plain.encodeToByteArray())
         return Base64.encodeToString(cipher.iv + sealed, Base64.NO_WRAP)
     }
 
-    fun decrypt(stored: String): String {
+    override fun decrypt(stored: String): String {
         val bytes = Base64.decode(stored, Base64.NO_WRAP)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES))

@@ -49,14 +49,45 @@ interface Ai {
     suspend fun unstick(task: Task, reason: StuckReason): Unstuck
 }
 
-class AiException(val kind: Kind, message: String, cause: Throwable? = null) : Exception(message, cause) {
+/** How hard the model should work on a request. */
+enum class Effort(val wire: String) { LOW("low"), MEDIUM("medium") }
+
+/** One question for the model: what it is told, what it is shown, and the shape of the answer. */
+class AiRequest(
+    val system: String,
+    val text: String,
+    /** A photograph to look at, as JPEG bytes. */
+    val jpeg: ByteArray?,
+    val schema: Map<String, Any>,
+    val effort: Effort,
+)
+
+/** A way of reaching the model: the Claude API with a key, or Claude Code with a subscription. */
+interface AiEngine : AutoCloseable {
+    /** Sends one request and returns the JSON text of the reply. */
+    suspend fun ask(request: AiRequest): String
+
+    override fun close() {}
+}
+
+class AiException(
+    val kind: Kind,
+    message: String,
+    cause: Throwable? = null,
+    /** What the service itself said, when that helps the person (when a limit resets, say). */
+    val detail: String? = null,
+) : Exception(message, cause) {
     enum class Kind {
-        /** No API key has been entered. */
+        /** No API key or token has been entered. */
         NO_KEY,
-        /** The key was rejected. */
+        /** The key or token was rejected. */
         BAD_KEY,
         /** The API account has run out of credit. */
         NO_CREDIT,
+        /** The subscription's usage limit is reached for now. */
+        LIMIT,
+        /** A token for Claude Code is saved, but Claude Code is not on the phone yet. */
+        NOT_INSTALLED,
         /** The request did not reach the service or timed out. */
         NETWORK,
         /** Too many requests, or the service is overloaded; trying again later can work. */

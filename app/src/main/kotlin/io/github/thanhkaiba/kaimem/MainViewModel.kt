@@ -16,6 +16,7 @@ import io.github.thanhkaiba.kaimem.core.model.Task
 import io.github.thanhkaiba.kaimem.core.model.TaskSource
 import io.github.thanhkaiba.kaimem.data.FocusSession
 import io.github.thanhkaiba.kaimem.data.Images
+import io.github.thanhkaiba.kaimem.data.InstallState
 import io.github.thanhkaiba.kaimem.data.SettingsState
 import io.github.thanhkaiba.kaimem.remind.Notifications
 import io.github.thanhkaiba.kaimem.ui.CompletedRow
@@ -100,7 +101,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             others = (ranked.size - 1).coerceAtLeast(0),
             nextTimed = NowPicker.nextTimed(tasks, now),
             openCount = tasks.count { it.isOpen },
-            hasApiKey = settings.hasApiKey,
+            aiReady = settings.aiReady,
             notificationsOn = notificationsOn,
             dayStep = dayStep(tasks, now),
         )
@@ -270,8 +271,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: AiException) {
                 // The note is saved either way, but as written it has no time and will not remind.
                 say(
-                    if (e.kind == AiException.Kind.BAD_KEY || e.kind == AiException.Kind.NO_CREDIT) {
-                        aiMessage(e.kind)
+                    if (e.kind in TOLD_AFTER_A_NOTE) {
+                        aiMessage(e)
                     } else {
                         text(R.string.msg_note_unread)
                     },
@@ -397,8 +398,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: AiException) {
             scanState.value = ScanState.Failed(
                 image = input.file,
-                message = aiMessage(e.kind),
-                needsKey = e.kind == AiException.Kind.NO_KEY || e.kind == AiException.Kind.BAD_KEY,
+                message = aiMessage(e),
+                needsKey = e.kind in setOf(AiException.Kind.NO_KEY, AiException.Kind.BAD_KEY, AiException.Kind.NOT_INSTALLED),
                 canRetry = e.kind in setOf(AiException.Kind.NETWORK, AiException.Kind.BUSY, AiException.Kind.BAD_REPLY, AiException.Kind.SERVICE),
             )
         }
@@ -457,18 +458,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scanInput = null
     }
 
-    private fun aiMessage(kind: AiException.Kind): String = text(
-        when (kind) {
-            AiException.Kind.NO_KEY -> R.string.ai_no_key
-            AiException.Kind.BAD_KEY -> R.string.ai_bad_key
-            AiException.Kind.NO_CREDIT -> R.string.ai_no_credit
-            AiException.Kind.NETWORK -> R.string.ai_network
-            AiException.Kind.BUSY -> R.string.ai_busy
-            AiException.Kind.REFUSED -> R.string.ai_refused
-            AiException.Kind.BAD_REPLY -> R.string.ai_bad_reply
-            AiException.Kind.SERVICE -> R.string.ai_service
-        },
-    )
+    /** What went wrong, in the person's words; what Claude Code itself said is added where it helps. */
+    private fun aiMessage(e: AiException): String {
+        val message = text(
+            when (e.kind) {
+                AiException.Kind.NO_KEY -> R.string.ai_no_key
+                AiException.Kind.BAD_KEY -> R.string.ai_bad_key
+                AiException.Kind.NO_CREDIT -> R.string.ai_no_credit
+                AiException.Kind.LIMIT -> R.string.ai_limit
+                AiException.Kind.NOT_INSTALLED -> R.string.ai_not_installed
+                AiException.Kind.NETWORK -> R.string.ai_network
+                AiException.Kind.BUSY -> R.string.ai_busy
+                AiException.Kind.REFUSED -> R.string.ai_refused
+                AiException.Kind.BAD_REPLY -> R.string.ai_bad_reply
+                AiException.Kind.SERVICE -> R.string.ai_service
+            },
+        )
+        val detail = e.detail?.takeIf { e.kind == AiException.Kind.LIMIT || e.kind == AiException.Kind.SERVICE }
+        return if (detail == null) message else message + "\n" + text(R.string.ai_detail, detail)
+    }
 
     // Settings
 
@@ -480,11 +488,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeApiKey() = viewModelScope.launch(Dispatchers.Default) { settings.setApiKey(null) }
 
+    /** Where the download of Claude Code stands, for the settings screen. */
+    val install: StateFlow<InstallState> get() = app.installer.state
+
+    fun installClaudeCode() = app.installer.start()
+
     fun setMorning(time: LocalTime) = settings.setMorning(time)
 
     fun setEvening(time: LocalTime) = settings.setEvening(time)
 
     companion object {
+        /** After a note these are worth saying; for anything else the note is simply kept as written. */
+        private val TOLD_AFTER_A_NOTE = setOf(
+            AiException.Kind.BAD_KEY,
+            AiException.Kind.NO_CREDIT,
+            AiException.Kind.LIMIT,
+            AiException.Kind.NOT_INSTALLED,
+        )
+
         const val FOCUS_MILLIS = 5 * 60 * 1000L
     }
 }

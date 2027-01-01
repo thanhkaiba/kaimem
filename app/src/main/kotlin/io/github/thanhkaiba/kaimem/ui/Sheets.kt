@@ -72,7 +72,7 @@ class SheetActions(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SheetHost(sheet: Sheet, now: ZonedDateTime, morning: LocalTime, hasApiKey: Boolean, actions: SheetActions) {
+fun SheetHost(sheet: Sheet, now: ZonedDateTime, morning: LocalTime, aiReady: Boolean, actions: SheetActions) {
     if (sheet == Sheet.None) return
     ModalBottomSheet(
         onDismissRequest = actions.dismiss,
@@ -87,7 +87,7 @@ fun SheetHost(sheet: Sheet, now: ZonedDateTime, morning: LocalTime, hasApiKey: B
         ) {
             when (sheet) {
                 Sheet.None -> Unit
-                Sheet.QuickAdd -> QuickAdd(hasApiKey, actions.quickAdd)
+                Sheet.QuickAdd -> QuickAdd(aiReady, actions.quickAdd)
                 is Sheet.Snooze -> SnoozeChoices(sheet, now, morning, actions.snooze)
                 is Sheet.StuckAsk -> StuckAsk(sheet.task, actions.stuckReason, actions.notNow)
                 is Sheet.StuckThinking -> StuckThinking()
@@ -110,7 +110,7 @@ private fun SheetTitle(text: String, sub: String? = null) {
 
 /** Writing a task down without the notebook: one field, typed or spoken, saved at once. */
 @Composable
-private fun QuickAdd(hasApiKey: Boolean, onAdd: (String) -> Unit) {
+private fun QuickAdd(aiReady: Boolean, onAdd: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var noVoice by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -155,7 +155,7 @@ private fun QuickAdd(hasApiKey: Boolean, onAdd: (String) -> Unit) {
         stringResource(
             when {
                 noVoice -> R.string.quick_no_voice
-                hasApiKey -> R.string.quick_hint
+                aiReady -> R.string.quick_hint
                 else -> R.string.quick_hint_no_key
             },
         ),

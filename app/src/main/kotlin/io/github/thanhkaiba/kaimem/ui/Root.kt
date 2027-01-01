@@ -64,6 +64,7 @@ fun KaiMemRoot(vm: MainViewModel) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
     val settings by vm.settingsState.collectAsStateWithLifecycle()
+    val install by vm.install.collectAsStateWithLifecycle()
     val sheet by vm.sheet.collectAsStateWithLifecycle()
     val scan by vm.scan.collectAsStateWithLifecycle()
     val notificationsOn by vm.notificationsOn.collectAsStateWithLifecycle()
@@ -97,7 +98,7 @@ fun KaiMemRoot(vm: MainViewModel) {
 
     /** Opens the camera for a page; a page cannot be read without an API key, so that is asked for first. */
     fun scanPage() {
-        if (!settings.hasApiKey) {
+        if (!settings.aiReady) {
             askForKey = true
             return
         }
@@ -299,11 +300,13 @@ fun KaiMemRoot(vm: MainViewModel) {
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 state = settings,
+                install = install,
                 notificationsOn = notificationsOn,
                 version = BuildConfigInfo.version(context),
                 onBack = { nav.popBackStack() },
                 onSaveKey = { vm.saveApiKey(it) },
                 onRemoveKey = { vm.removeApiKey() },
+                onInstall = { vm.installClaudeCode() },
                 onMorning = { vm.setMorning(it) },
                 onEvening = { vm.setEvening(it) },
                 onEnableNotifications = ::enableNotifications,
@@ -315,7 +318,7 @@ fun KaiMemRoot(vm: MainViewModel) {
         sheet = sheet,
         now = now,
         morning = settings.morning,
-        hasApiKey = settings.hasApiKey,
+        aiReady = settings.aiReady,
         actions = SheetActions(
             dismiss = { vm.dismissSheet() },
             quickAdd = { vm.quickAdd(it) },

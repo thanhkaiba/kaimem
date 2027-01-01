@@ -61,7 +61,7 @@
     <string name="how_step_1">Viết việc cần làm vào sổ. Vẽ một ô vuông ở đầu mỗi dòng ghi việc cần làm.</string>
     <string name="how_step_2">Chụp trang sổ. App đọc các dòng có ô vuông và cho bạn xem lại trước khi lưu.</string>
     <string name="how_step_3">App đưa ra từng việc một, đúng lúc. Làm xong thì tick vào sổ, tối chụp lại trang.</string>
-    <string name="notice_key">Thêm khóa API để app đọc được chữ trong sổ.</string>
+    <string name="notice_key">Kết nối Claude để app đọc được chữ trong sổ.</string>
     <string name="notice_key_action">Mở Cài đặt</string>
     <string name="notice_notifications">Bật thông báo để được nhắc đúng lúc.</string>
     <string name="notice_notifications_action">Bật</string>
@@ -72,7 +72,7 @@
     <string name="quick_title">Ghi nhanh một việc</string>
     <string name="quick_placeholder">Mai 9 giờ gọi anh Nam vụ hợp đồng</string>
     <string name="quick_hint">Cứ viết hoặc nói như bình thường. App lưu ngay và tự nhận ngày giờ trong câu; nếu bạn không ghi giờ, app gợi ý một giờ nhắc.</string>
-    <string name="quick_hint_no_key">Chưa có khóa API nên app lưu nguyên văn, không nhận ngày giờ và không tự nhắc. Muốn được nhắc, bạn mở việc ra và thêm ngày giờ.</string>
+    <string name="quick_hint_no_key">Chưa kết nối Claude nên app lưu nguyên văn, không nhận ngày giờ và không tự nhắc. Muốn được nhắc, bạn mở việc ra và thêm ngày giờ.</string>
     <string name="quick_no_voice">Máy này chưa có tính năng nhập bằng giọng nói.</string>
     <string name="quick_voice">Nói thay vì gõ</string>
     <string name="quick_save">Ghi lại</string>
@@ -137,9 +137,12 @@
     <string name="scan_error_image">Không mở được ảnh này.</string>
 
     <!-- Model errors -->
-    <string name="ai_no_key">Chưa có khóa API. Thêm khóa trong Cài đặt để app đọc được trang.</string>
-    <string name="ai_bad_key">Khóa API không được chấp nhận. Vào Cài đặt, xóa khóa cũ rồi dán lại khóa đúng.</string>
+    <string name="ai_no_key">Chưa kết nối Claude. Thêm token hoặc khóa API trong Cài đặt để app đọc được trang.</string>
+    <string name="ai_bad_key">Token hoặc khóa API không được chấp nhận, có thể đã hết hạn hoặc chép thiếu. Vào Cài đặt, xóa rồi dán lại.</string>
     <string name="ai_no_credit">Tài khoản Anthropic của bạn đã hết tiền. Nạp thêm tại platform.claude.com rồi thử lại.</string>
+    <string name="ai_limit">Gói Claude của bạn đã dùng hết giới hạn lúc này. Thử lại sau.</string>
+    <string name="ai_not_installed">Chưa tải Claude Code về máy. Mở Cài đặt để tải.</string>
+    <string name="ai_detail">Claude Code báo: %1$s</string>
     <string name="ai_network">Không kết nối được. Kiểm tra mạng rồi thử lại.</string>
     <string name="ai_busy">Máy chủ đang bận. Thử lại sau ít phút.</string>
     <string name="ai_refused">Claude từ chối đọc ảnh này.</string>
@@ -192,19 +195,31 @@
     <string name="msg_note_unread">Chưa nhận được ngày giờ nên việc này chưa có giờ nhắc. Bạn mở việc ra để thêm.</string>
     <string name="msg_suggest">Gợi ý: nhắc lúc %1$s</string>
     <string name="msg_reminder_set">Sẽ nhắc lúc %1$s</string>
-    <string name="msg_key_saved">Đã lưu khóa API</string>
+    <string name="msg_key_saved">Đã lưu</string>
     <string name="msg_scan_new">Đã lưu %1$d việc mới</string>
     <string name="msg_scan_done">Đã đánh dấu xong %1$d việc</string>
     <string name="msg_scan_both">Đã lưu %1$d việc mới, đánh dấu xong %2$d việc</string>
 
     <!-- Settings -->
-    <string name="settings_key">Khóa API Claude</string>
-    <string name="settings_key_text">App nhờ Claude, dịch vụ AI của Anthropic, đọc chữ viết tay và gợi ý bước đầu. Khóa API là một dãy mã (bắt đầu bằng sk-ant-) cho phép app dùng Claude bằng tài khoản của bạn. Bạn tạo khóa tại platform.claude.com rồi dán vào đây. Anthropic tính phí theo lượng dùng, trừ vào tiền bạn nạp trong tài khoản đó.</string>
-    <string name="settings_key_label">Khóa API</string>
-    <string name="settings_key_save">Lưu khóa</string>
-    <string name="settings_key_saved">Đã có khóa</string>
-    <string name="settings_key_remove">Xóa khóa</string>
-    <string name="settings_privacy">Ảnh trang sổ, nội dung ghi nhanh và tên các việc đang có trong app được gửi tới Claude (dịch vụ AI của Anthropic) để đọc và đối chiếu; Anthropic có thể giữ nội dung đó tới 30 ngày. App không giữ lại ảnh trang sổ sau khi bạn lưu. Danh sách việc lưu trên máy này, và có trong bản sao lưu Android nếu máy bật sao lưu. Khóa API được mã hóa và không rời khỏi máy.</string>
+    <string name="settings_key">Kết nối Claude</string>
+    <string name="settings_key_text">Dán token Claude Code hoặc khóa API.</string>
+    <string name="settings_key_help_label">Lấy ở đâu?</string>
+    <string name="settings_key_help">Token Claude Code (sk-ant-oat…): trên máy tính chạy claude setup-token rồi chép token. Dùng gói Claude bạn đang trả.\n\nKhóa API (sk-ant-api…): tạo ở platform.claude.com. Trả tiền theo lượng dùng.</string>
+    <string name="settings_privacy_label">Dữ liệu của bạn đi đâu?</string>
+    <string name="settings_key_label">Token hoặc khóa API</string>
+    <string name="settings_key_save">Lưu</string>
+    <string name="settings_key_saved">Đã có khóa API</string>
+    <string name="settings_token_saved">Đã có token Claude Code</string>
+    <string name="claude_missing">Còn một bước: tải Claude Code về máy. 165&#160;MB, nên dùng Wi-Fi.</string>
+    <string name="claude_download">Tải Claude Code</string>
+    <string name="claude_retry">Tải lại</string>
+    <string name="claude_downloading">Đang tải %1$d%%. Giữ app mở.</string>
+    <string name="claude_failed">Chưa tải được. Kiểm tra mạng rồi thử lại.</string>
+    <string name="claude_mismatch">File tải về bị lỗi. Thử tải lại.</string>
+    <string name="claude_ready">Claude Code đã sẵn sàng</string>
+    <string name="claude_unsupported">Máy này không chạy được Claude Code (cần Android 11, 64-bit). Hãy dùng khóa API.</string>
+    <string name="settings_key_remove">Xóa</string>
+    <string name="settings_privacy">Ảnh trang sổ, ghi chú và tên các việc được gửi tới Claude (Anthropic) để đọc. Anthropic giữ nội dung theo quy định của tài khoản bạn; với khóa API là tới 30 ngày.\n\nApp không giữ ảnh sau khi bạn lưu. Danh sách việc nằm trên máy, và trong bản sao lưu Android nếu máy bật sao lưu.\n\nToken và khóa được mã hóa, chỉ nằm trên máy này.</string>
     <string name="settings_times">Giờ nhắc hằng ngày</string>
     <string name="settings_morning">Buổi sáng</string>
     <string name="settings_morning_sub">Gợi ý ba việc cho hôm nay</string>

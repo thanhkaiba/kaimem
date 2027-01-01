@@ -16,6 +16,8 @@ import io.github.thanhkaiba.kaimem.core.logic.NowReason
 import io.github.thanhkaiba.kaimem.core.model.DraftTask
 import io.github.thanhkaiba.kaimem.core.model.Task
 import io.github.thanhkaiba.kaimem.core.model.TaskStatus
+import io.github.thanhkaiba.kaimem.data.Credential
+import io.github.thanhkaiba.kaimem.data.InstallState
 import io.github.thanhkaiba.kaimem.data.SettingsState
 import io.github.thanhkaiba.kaimem.ui.CompletedRow
 import io.github.thanhkaiba.kaimem.ui.DayStep
@@ -101,7 +103,7 @@ class ScreenshotTest {
         rule.setContent {
             KaiMemTheme {
                 Home(nowUi())
-                SheetHost(sheet, now, LocalTime.of(7, 30), hasApiKey = true, actions = actions)
+                SheetHost(sheet, now, LocalTime.of(7, 30), aiReady = true, actions = actions)
             }
         }
         rule.waitForIdle()
@@ -114,7 +116,7 @@ class ScreenshotTest {
         others = if (pick == null) 0 else 2,
         nextTimed = if (pick == null) null else call,
         openCount = open,
-        hasApiKey = hasKey,
+        aiReady = hasKey,
         notificationsOn = hasKey,
     )
 
@@ -200,8 +202,21 @@ class ScreenshotTest {
 
     @Test
     fun settings() = shoot("11-settings") {
-        SettingsScreen(SettingsState(false, LocalTime.of(7, 30), LocalTime.of(21, 0), null), true, "1.0", {}, {}, {}, {}, {}, {})
+        SettingsScreen(settingsState(Credential.NONE), InstallState.Missing, true, "1.0", {}, {}, {}, {}, {}, {}, {})
     }
+
+    @Test
+    fun settingsClaudeCode() = shoot("11b-settings-claude-code") {
+        SettingsScreen(settingsState(Credential.CLAUDE_CODE), InstallState.Missing, true, "1.0", {}, {}, {}, {}, {}, {}, {})
+    }
+
+    @Test
+    fun settingsDownloading() = shoot("11c-settings-downloading") {
+        SettingsScreen(settingsState(Credential.CLAUDE_CODE), InstallState.Downloading(0.42f), true, "1.0", {}, {}, {}, {}, {}, {}, {})
+    }
+
+    private fun settingsState(credential: Credential) =
+        SettingsState(credential, claudeCodeReady = false, LocalTime.of(7, 30), LocalTime.of(21, 0), null)
 
     @Test
     fun sheetSnooze() = shootWithSheet("12-sheet-snooze", Sheet.Snooze(contract, countsAsPostpone = true))

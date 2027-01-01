@@ -24,16 +24,22 @@ Không có chuỗi ngày, không có điểm, không có lời trách.
 
 ## Cần có
 
-- Android 8.0 trở lên.
-- **Khóa API Claude của riêng bạn**: một dãy mã tạo trong tài khoản Anthropic của bạn tại platform.claude.com, dán vào Cài đặt một lần. Anthropic tính phí theo lượng dùng, trừ vào tiền bạn nạp trong tài khoản đó. Không có khóa thì vẫn ghi nhanh được, nhưng app không đọc được trang sổ và không nhận ngày giờ trong câu; muốn được nhắc, bạn tự đặt ngày giờ cho từng việc.
+- Android 8.0 trở lên, máy 64-bit.
+- **Một cách để app dùng Claude.** Dán vào Cài đặt một lần; dán loại nào app tự nhận loại đó:
+  - **Token Claude Code** (bắt đầu bằng `sk-ant-oat`): dùng gói Claude bạn đang trả, tính vào giới hạn của gói, không tốn thêm tiền. Trên máy tính chạy `claude setup-token`, đăng nhập rồi chép token. App tải Claude Code chính thức của Anthropic về điện thoại (khoảng 165 MB, cài xong gần 350 MB) và chạy nó ngay trên máy. Cần Android 11 trở lên.
+  - **Khóa API** (bắt đầu bằng `sk-ant-api`): tạo tại platform.claude.com. Anthropic tính phí theo lượng dùng, trừ vào tiền bạn nạp trong tài khoản đó.
+
+Chưa kết nối thì vẫn ghi nhanh được, nhưng app không đọc được trang sổ và không nhận ngày giờ trong câu; muốn được nhắc, bạn tự đặt ngày giờ cho từng việc.
+
+Cách dùng token là cho **chính bạn, trên máy của bạn**: app chỉ chạy lệnh `claude` chính thức với token của bạn, như một script cá nhân. Anthropic không cho phép app của bên thứ ba dùng gói thuê bao của người khác, nên đừng phát hành app này cho người khác dùng theo cách đó.
 
 ## Dữ liệu của bạn
 
-- Danh sách việc lưu trên máy. Nếu máy bật sao lưu Android, danh sách việc có trong bản sao lưu của bạn; khóa API thì không.
+- Danh sách việc lưu trên máy. Nếu máy bật sao lưu Android, danh sách việc có trong bản sao lưu của bạn; token, khóa API và Claude Code thì không.
 - Ảnh trang sổ chỉ dùng để đọc: app không giữ lại ảnh sau khi bạn lưu.
 - Gửi tới Claude (dịch vụ AI của Anthropic): ảnh trang sổ, nội dung ghi nhanh, và tên các việc đang có trong app (để đối chiếu với trang vừa chụp, hoặc để gợi ý bước đầu khi một việc bị vướng). Nhập bằng giọng nói đi qua dịch vụ nhận giọng nói của điện thoại.
-- App dùng model `claude-opus-5-6`. Model này chỉ chạy với tài khoản cho phép Anthropic lưu dữ liệu 30 ngày, nên nội dung bạn gửi có thể được Anthropic giữ trong thời gian đó. Nếu model từ chối một yêu cầu, Anthropic có thể chạy yêu cầu đó trên một model Claude khác.
-- Khóa API được mã hóa bằng Android Keystore và không rời khỏi máy.
+- App dùng model `claude-opus-5-6`. Với khóa API, model này chỉ chạy với tài khoản cho phép Anthropic lưu dữ liệu 30 ngày, nên nội dung bạn gửi có thể được Anthropic giữ trong thời gian đó; nếu model từ chối một yêu cầu, Anthropic có thể chạy yêu cầu đó trên một model Claude khác. Với token, nội dung được giữ theo cài đặt của tài khoản Claude của bạn.
+- Token và khóa API được mã hóa bằng Android Keystore và không rời khỏi máy. Token chỉ được đưa cho lệnh `claude` chạy trên máy; app không tự gửi token đi đâu. Claude Code chạy không có công cụ nào: nó chỉ đọc ảnh, đọc chữ và trả lời.
 
 ## Build
 
@@ -49,7 +55,19 @@ Bản debug ký bằng `debug.keystore` có sẵn trong repo, để bản build 
 
 ## Cấu trúc
 
-- `core/`: Kotlin thuần, không phụ thuộc Android. Mô hình dữ liệu, lưu file, chọn việc "bây giờ", hẹn lại, nhắc việc, gộp kết quả chụp trang, gọi Claude API.
+- `core/`: Kotlin thuần, không phụ thuộc Android. Mô hình dữ liệu, lưu file, chọn việc "bây giờ", hẹn lại, nhắc việc, gộp kết quả chụp trang, hỏi Claude qua Claude API hoặc qua Claude Code.
 - `app/`: giao diện Jetpack Compose, thông báo, widget.
 
-Font chữ: Be Vietnam Pro (giấy phép OFL, xem `app/BeVietnamPro-OFL.txt`).
+## Thành phần đi kèm
+
+Để chạy được Claude Code trên Android, APK mang theo các file dưới đây. Chúng là bản gốc, không sửa, chỉ đổi tên cho hợp với Android:
+
+| Thành phần | Giấy phép | Mã nguồn |
+| --- | --- | --- |
+| proot 5.1.107 (bản của Termux) | GPL-2.0 | [termux/proot](https://github.com/termux/proot), cách dựng ở [termux-packages](https://github.com/termux/termux-packages/tree/master/packages/proot) |
+| talloc 2.6.0 | LGPL-3.0 | [talloc.samba.org](https://talloc.samba.org), cách dựng ở [termux-packages](https://github.com/termux/termux-packages/tree/master/packages/libtalloc) |
+| libandroid-shmem | BSD-3-Clause | [termux/libandroid-shmem](https://github.com/termux/libandroid-shmem) |
+| Alpine Linux minirootfs 3.25.1 | nhiều giấy phép, có GPL-2.0 | [aports](https://gitlab.alpinelinux.org/alpine/aports) |
+| Be Vietnam Pro | OFL-1.1 | xem `app/BeVietnamPro-OFL.txt` |
+
+Claude Code không nằm trong repo hay APK. App tải thẳng từ npm của Anthropic khi bạn bấm tải, và đối chiếu với mã băm npm công bố trước khi dùng.

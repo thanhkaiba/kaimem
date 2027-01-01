@@ -80,7 +80,7 @@ class AppFlowTest {
         val failed = vm.scan.value as ScanState.Failed
         assertTrue(failed.needsKey)
         assertEquals(text(R.string.ai_no_key), failed.message)
-        assertFalse(app.settings.state.value.hasApiKey)
+        assertFalse(app.settings.state.value.aiReady)
 
         settle()
         rule.onNodeWithText(text(R.string.notice_key_action)).performClick()
