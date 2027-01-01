@@ -425,9 +425,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scanInput = null
         scanState.value = ScanState.Idle
         viewModelScope.launch {
-            // A proposed time the person did not take on this screen was declined, so it is not kept.
-            val drafts = review.drafts.filter { it.included && it.draft.title.isNotBlank() }
-                .map { it.draft.copy(suggestedAt = null) }
+            // A proposed time the person neither took nor dismissed stays on the task, and is
+            // offered again on the home card and when the task is edited.
+            val drafts = review.drafts.filter { it.included && it.draft.title.isNotBlank() }.map { it.draft }
             val doneIds = review.completed.filter { it.included }.map { it.task.id }
             repo.addPage(review.pageId, review.image.name)
             repo.addAll(drafts, TaskSource.PAGE, review.pageId)

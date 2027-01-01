@@ -11,6 +11,9 @@ import io.github.thanhkaiba.kaimem.core.model.Task
 import io.github.thanhkaiba.kaimem.core.store.TaskRepo
 import io.github.thanhkaiba.kaimem.data.AppSettings
 import java.time.Instant
+import io.github.thanhkaiba.kaimem.core.logic.NowPicker
+import io.github.thanhkaiba.kaimem.widget.NowWidget
+import java.time.ZonedDateTime
 
 /**
  * Keeps one alarm set for the next reminder.
@@ -41,7 +44,8 @@ class ReminderScheduler(
         val next = Reminders.next(repo.data.value.tasks, state.morning, state.evening, after)?.at?.toInstant()?.toEpochMilli()
         val focusEnd = state.focus?.endsAt?.takeIf { it > from }
         val at = listOfNotNull(next, focusEnd).minOrNull()
-        val pending = alarmIntent()
+        scheduleWidgetRefresh(now)
+        val pending = alarmIntent(ReminderReceiver.ACTION_ALARM)
         if (at == null) {
             alarms.cancel(pending)
             return
@@ -52,6 +56,21 @@ class ReminderScheduler(
         } else {
             // Without the exact-alarm permission the system may deliver this a few minutes late.
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        }
+    }
+
+    /**
+     * Sets a second alarm for the next moment the widget's task can change on its own (a timed
+     * task coming up, a snooze ending, midnight). It does not wake the phone: a widget only has
+     * to be right when someone is looking at it.
+     */
+    private fun scheduleWidgetRefresh(now: ZonedDateTime) {
+        val pending = alarmIntent(ReminderReceiver.ACTION_REFRESH)
+        val at = if (NowWidget.placed(context)) NowPicker.nextChange(repo.data.value.tasks, now) else null
+        if (at == null) {
+            alarms.cancel(pending)
+        } else {
+            alarms.setWindow(AlarmManager.RTC, at.toInstant().toEpochMilli(), REFRESH_WINDOW_MILLIS, pending)
         }
     }
 
@@ -85,10 +104,15 @@ class ReminderScheduler(
         settings.lastReminderCheck = repo.now().toInstant().toEpochMilli()
     }
 
-    private fun alarmIntent(): PendingIntent = PendingIntent.getBroadcast(
+    private fun alarmIntent(action: String): PendingIntent = PendingIntent.getBroadcast(
         context,
         0,
-        Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_ALARM),
+        Intent(context, ReminderReceiver::class.java).setAction(action),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+
+    private companion object {
+        /** How late the widget's quiet refresh may run; a wider window lets the system batch it. */
+        const val REFRESH_WINDOW_MILLIS = 60_000L
+    }
 }

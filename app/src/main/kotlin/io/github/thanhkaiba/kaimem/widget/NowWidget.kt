@@ -16,9 +16,20 @@ import io.github.thanhkaiba.kaimem.core.logic.NowPicker
 class NowWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         render(context, manager, ids)
+        // A widget was placed or restored: its own refresh alarm has to be set.
+        (context.applicationContext as KaiMemApp).reminders.scheduleNext()
+    }
+
+    override fun onDisabled(context: Context) {
+        (context.applicationContext as KaiMemApp).reminders.scheduleNext()
     }
 
     companion object {
+        fun placed(context: Context): Boolean {
+            val manager = AppWidgetManager.getInstance(context) ?: return false
+            return manager.getAppWidgetIds(ComponentName(context, NowWidget::class.java)).isNotEmpty()
+        }
+
         /** Redraws every placed widget from the current data. */
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return

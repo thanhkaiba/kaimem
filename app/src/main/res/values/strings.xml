@@ -120,7 +120,7 @@
     <string name="scan_suggest_label">Gợi ý giờ nhắc</string>
     <string name="scan_suggest_accept">Đặt nhắc</string>
     <string name="scan_suggest_dismiss">Bỏ gợi ý</string>
-    <string name="scan_suggest_hint">Dòng chưa ghi giờ có giờ gợi ý. Gợi ý nào bạn không đặt sẽ bỏ đi khi lưu.</string>
+    <string name="scan_suggest_hint">Dòng chưa ghi giờ có giờ gợi ý. Gợi ý bạn chưa đặt vẫn nằm trên việc để đặt sau.</string>
     <string name="scan_suggest_accept_all">Đặt nhắc tất cả</string>
     <string name="scan_already">%1$d dòng đã có sẵn trong app.</string>
     <string name="scan_ticked_untracked">%1$d dòng đã tick nhưng chưa có trong app, nên không thêm vào.</string>

@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 /** Runs the real client against a local stand-in for the API, to check what is sent and how replies are read. */
 class ClaudeAiTest {
     private data class Seen(val path: String, val headers: Map<String, String>, val body: JsonObject)
-    private data class Canned(val status: Int, val body: String)
+    private data class Canned(val status: Int, val body: String, val contentType: String = "application/json")
 
     private val seen = mutableListOf<Seen>()
     private val replies = ArrayDeque<Canned>()
@@ -42,7 +42,7 @@ class ClaudeAiTest {
             )
             val reply = replies.removeFirst()
             val bytes = reply.body.encodeToByteArray()
-            exchange.responseHeaders.add("content-type", "application/json")
+            exchange.responseHeaders.add("content-type", reply.contentType)
             exchange.sendResponseHeaders(reply.status, bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }
         }
@@ -56,25 +56,56 @@ class ClaudeAiTest {
         server.stop(0)
     }
 
-    private fun message(stopReason: String, text: String? = null) = Canned(
-        200,
-        buildJsonObject {
-            put("id", "msg_1")
-            put("type", "message")
-            put("role", "assistant")
-            put("model", "claude-opus-5-6")
-            put(
-                "content",
-                buildJsonArray {
-                    add(buildJsonObject { put("type", "thinking"); put("thinking", ""); put("signature", "sig") })
-                    if (text != null) add(buildJsonObject { put("type", "text"); put("text", text) })
+    /** A reply as the service streams it: the message opens, each block arrives, the message closes. */
+    private fun message(stopReason: String, text: String? = null): Canned {
+        val events = buildList {
+            add(
+                buildJsonObject {
+                    put("type", "message_start")
+                    put(
+                        "message",
+                        buildJsonObject {
+                            put("id", "msg_1")
+                            put("type", "message")
+                            put("role", "assistant")
+                            put("model", "claude-opus-5-6")
+                            put("content", buildJsonArray {})
+                            put("stop_reason", null as String?)
+                            put("stop_sequence", null as String?)
+                            put("usage", buildJsonObject { put("input_tokens", 10); put("output_tokens", 1) })
+                        },
+                    )
                 },
             )
-            put("stop_reason", stopReason)
-            put("stop_sequence", null as String?)
-            put("usage", buildJsonObject { put("input_tokens", 10); put("output_tokens", 20) })
-        }.toString(),
-    )
+            fun block(index: Int, start: JsonObject, delta: JsonObject) {
+                add(buildJsonObject { put("type", "content_block_start"); put("index", index); put("content_block", start) })
+                add(buildJsonObject { put("type", "content_block_delta"); put("index", index); put("delta", delta) })
+                add(buildJsonObject { put("type", "content_block_stop"); put("index", index) })
+            }
+            block(
+                0,
+                buildJsonObject { put("type", "thinking"); put("thinking", ""); put("signature", "") },
+                buildJsonObject { put("type", "signature_delta"); put("signature", "sig") },
+            )
+            if (text != null) {
+                block(
+                    1,
+                    buildJsonObject { put("type", "text"); put("text", "") },
+                    buildJsonObject { put("type", "text_delta"); put("text", text) },
+                )
+            }
+            add(
+                buildJsonObject {
+                    put("type", "message_delta")
+                    put("delta", buildJsonObject { put("stop_reason", stopReason); put("stop_sequence", null as String?) })
+                    put("usage", buildJsonObject { put("output_tokens", 20) })
+                },
+            )
+            add(buildJsonObject { put("type", "message_stop") })
+        }
+        val body = events.joinToString("") { "event: ${it.getValue("type").jsonPrimitive.content}\ndata: $it\n\n" }
+        return Canned(200, body, "text/event-stream")
+    }
 
     private val pageJson = """
         {"items":[
@@ -227,6 +258,28 @@ class ClaudeAiTest {
         assertEquals(AiException.Kind.NO_CREDIT, assertFailsWith<AiException> { runBlocking { ai.parseNote("x", at(10)) } }.kind)
         replies += Canned(400, """{"type":"error","error":{"type":"invalid_request_error","message":"bad"}}""")
         assertEquals(AiException.Kind.SERVICE, assertFailsWith<AiException> { runBlocking { ai.parseNote("x", at(10)) } }.kind)
+    }
+
+    @Test
+    fun `an empty balance reported as a bad request is still told apart`() {
+        replies += Canned(400, """{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}""")
+        assertEquals(AiException.Kind.NO_CREDIT, assertFailsWith<AiException> { runBlocking { ai.parseNote("x", at(10)) } }.kind)
+    }
+
+    @Test
+    fun `a busy service is asked once more, and the reply is streamed`() = runBlocking {
+        val overloaded = """{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"""
+        replies += Canned(529, overloaded)
+        replies += message("end_turn", """{"tasks":[{"title":"Gọi anh Nam","due_date":null,"due_time":null,"first_step":""}]}""")
+        assertEquals("Gọi anh Nam", ai.parseNote("gọi anh nam", at(10)).single().title)
+        assertEquals(2, seen.size)
+        assertEquals("true", seen.last().body.getValue("stream").jsonPrimitive.content)
+
+        // Still busy after that: the person is told, with nothing more sent on their behalf.
+        replies += Canned(529, overloaded)
+        replies += Canned(529, overloaded)
+        assertEquals(AiException.Kind.BUSY, assertFailsWith<AiException> { ai.parseNote("x", at(10)) }.kind)
+        assertEquals(4, seen.size)
     }
 
     @Test

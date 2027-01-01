@@ -9,7 +9,7 @@ KaiMem là app Android cho người hay quên việc và hay trì hoãn. Bạn v
 ## Cách dùng hằng ngày
 
 1. **Viết vào sổ.** Quy ước duy nhất: vẽ một ô vuông ☐ ở đầu mỗi dòng ghi việc cần làm.
-2. **Chụp trang sổ.** App đọc các dòng có ô vuông, nhận ngày giờ trong câu, và cho bạn xem lại trước khi lưu. Dòng nào không ghi giờ thì app gợi ý một giờ nhắc hợp với nội dung; bấm "Đặt nhắc" nếu bạn muốn, gợi ý không bấm sẽ bỏ đi khi lưu. Ghi nhanh cũng được gợi ý giờ; ở đó gợi ý nằm lại trên việc cho tới khi bạn đặt hoặc bỏ.
+2. **Chụp trang sổ.** App đọc các dòng có ô vuông, nhận ngày giờ trong câu, và cho bạn xem lại trước khi lưu. Dòng nào không ghi giờ thì app gợi ý một giờ nhắc hợp với nội dung; bấm "Đặt nhắc" nếu bạn muốn. Ghi nhanh cũng được gợi ý giờ. Gợi ý bạn chưa đặt vẫn nằm trên việc cho tới khi bạn đặt hoặc bỏ.
 3. **Làm từng việc.** Màn hình chính chỉ có một việc. Bấm "Chỉ làm 5 phút" để bắt đầu, "Để sau" để hẹn lại.
 4. **Tối chụp lại trang.** App nhận các ô bạn đã tick. Việc còn lại: mai làm, chia nhỏ, hoặc không làm nữa.
 5. **Sáng hôm sau** app gợi ý ba việc để bạn chép tay vào trang mới.

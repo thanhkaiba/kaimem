@@ -77,4 +77,22 @@ class NowPickerTest {
         )
         assertEquals(listOf("near", "far", "old", "new"), NowPicker.rank(tasks, now).map { it.task.id })
     }
+
+    @Test
+    fun `the pick can next change when a timed task comes up, a snooze ends, or the day turns`() {
+        val now = at(10)
+        assertNull(NowPicker.nextChange(emptyList(), now))
+        assertNull(NowPicker.nextChange(listOf(task("done", status = TaskStatus.DONE)), now))
+
+        val anytime = task("a")
+        assertEquals(at(0, 0, TODAY.plusDays(1)), NowPicker.nextChange(listOf(anytime), now))
+
+        val call = task("call", dueDate = TODAY, dueTime = LocalTime.of(17, 0))
+        assertEquals(at(16, 30), NowPicker.nextChange(listOf(anytime, call), now))
+
+        val snoozed = task("s", snoozedUntil = at(11).toInstant().toEpochMilli())
+        assertEquals(at(11), NowPicker.nextChange(listOf(anytime, call, snoozed), now))
+        // Moments already behind are not returned.
+        assertEquals(at(0, 0, TODAY.plusDays(1)), NowPicker.nextChange(listOf(anytime, call, snoozed), at(16, 30)))
+    }
 }

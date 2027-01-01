@@ -52,6 +52,9 @@ class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_ALARM = "io.github.thanhkaiba.kaimem.ALARM"
+
+        /** The quiet alarm for the widget; handled like the reminder alarm, which also redraws it. */
+        const val ACTION_REFRESH = "io.github.thanhkaiba.kaimem.REFRESH"
         const val ACTION_DONE = "io.github.thanhkaiba.kaimem.DONE"
         const val ACTION_LATER = "io.github.thanhkaiba.kaimem.LATER"
         const val EXTRA_TASK = "task"

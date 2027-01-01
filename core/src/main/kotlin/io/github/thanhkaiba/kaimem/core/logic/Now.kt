@@ -1,6 +1,7 @@
 package io.github.thanhkaiba.kaimem.core.logic
 
 import io.github.thanhkaiba.kaimem.core.model.Task
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 
@@ -54,6 +55,23 @@ object NowPicker {
         return tasks
             .filter { it.isOpen && it.dueAt != null && reasonFor(it, local) == null }
             .minByOrNull { it.dueAt!! }
+    }
+
+    /**
+     * The next moment at which the pick can change with no change to the data: a timed task
+     * comes within its lead, a snooze ends, or the day turns. Null when nothing is open.
+     */
+    fun nextChange(tasks: List<Task>, now: ZonedDateTime): ZonedDateTime? {
+        val open = tasks.filter { it.isOpen }
+        if (open.isEmpty()) return null
+        val moments = buildList {
+            add(now.toLocalDate().plusDays(1).atStartOfDay(now.zone))
+            for (task in open) {
+                task.dueAt?.let { add(it.minusMinutes(LEAD_MINUTES).atZone(now.zone)) }
+                task.snoozedUntil?.let { add(Instant.ofEpochMilli(it).atZone(now.zone)) }
+            }
+        }
+        return moments.filter { it.isAfter(now) }.minOrNull()
     }
 
     private fun reasonFor(task: Task, now: LocalDateTime): NowReason? {
