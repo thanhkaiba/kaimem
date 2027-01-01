@@ -56,11 +56,11 @@
     <string name="now_plan_today">Chọn việc cho hôm nay</string>
     <string name="now_look_back">Xem lại hôm nay và chụp trang sổ</string>
     <string name="nothing_now_title">Lúc này không có việc nào</string>
-    <string name="nothing_now_text">Các việc còn lại đang chờ đến giờ hoặc bạn đã hẹn lại.</string>
+    <string name="nothing_now_text">Việc còn lại đang chờ đến giờ.</string>
     <string name="how_title">Sổ để viết, app để nhắc</string>
-    <string name="how_step_1">Viết việc cần làm vào sổ. Vẽ một ô vuông ở đầu mỗi dòng ghi việc cần làm.</string>
-    <string name="how_step_2">Chụp trang sổ. App đọc các dòng có ô vuông và cho bạn xem lại trước khi lưu.</string>
-    <string name="how_step_3">App đưa ra từng việc một, đúng lúc. Làm xong thì tick vào sổ, tối chụp lại trang.</string>
+    <string name="how_step_1">Viết việc vào sổ, vẽ một ô vuông ở đầu dòng.</string>
+    <string name="how_step_2">Chụp trang sổ. App đọc các dòng có ô vuông.</string>
+    <string name="how_step_3">App nhắc từng việc, đúng lúc.</string>
     <string name="notice_key">Kết nối Claude để app đọc được chữ trong sổ.</string>
     <string name="notice_key_action">Mở Cài đặt</string>
     <string name="notice_notifications">Bật thông báo để được nhắc đúng lúc.</string>
@@ -71,8 +71,8 @@
     <!-- Quick note -->
     <string name="quick_title">Ghi nhanh một việc</string>
     <string name="quick_placeholder">Mai 9 giờ gọi anh Nam vụ hợp đồng</string>
-    <string name="quick_hint">Cứ viết hoặc nói như bình thường. App lưu ngay và tự nhận ngày giờ trong câu; nếu bạn không ghi giờ, app gợi ý một giờ nhắc.</string>
-    <string name="quick_hint_no_key">Chưa kết nối Claude nên app lưu nguyên văn, không nhận ngày giờ và không tự nhắc. Muốn được nhắc, bạn mở việc ra và thêm ngày giờ.</string>
+    <string name="quick_hint">Viết hoặc nói tự nhiên. App tự nhận ngày giờ trong câu.</string>
+    <string name="quick_hint_no_key">Chưa kết nối Claude: app lưu nguyên văn, bạn tự đặt ngày giờ.</string>
     <string name="quick_no_voice">Máy này chưa có tính năng nhập bằng giọng nói.</string>
     <string name="quick_voice">Nói thay vì gõ</string>
     <string name="quick_save">Ghi lại</string>
@@ -85,7 +85,7 @@
     <string name="snooze_tomorrow">Sáng mai</string>
 
     <!-- Stuck -->
-    <string name="stuck_title">Việc này bạn đã để lại vài lần. Có gì đang vướng không?</string>
+    <string name="stuck_title">Việc này để lại vài lần rồi. Có gì vướng không?</string>
     <string name="stuck_too_big">Việc to quá</string>
     <string name="stuck_unclear">Chưa rõ phải làm gì</string>
     <string name="stuck_dread">Thấy ngại</string>
@@ -115,12 +115,12 @@
     <string name="scan_new">Việc mới · %1$d</string>
     <string name="scan_ticked">Đã tick trong sổ · %1$d</string>
     <string name="scan_done_before">Đã xong trước đây · %1$d</string>
-    <string name="scan_done_before_hint">Các dòng này trùng với việc bạn đã xong. Tick dòng nào bạn viết lại để làm lần nữa.</string>
+    <string name="scan_done_before_hint">Trùng với việc đã xong. Tick nếu bạn làm lại.</string>
     <string name="scan_uncertain">Chữ khó đọc, bạn xem lại dòng này</string>
     <string name="scan_suggest_label">Gợi ý giờ nhắc</string>
     <string name="scan_suggest_accept">Đặt nhắc</string>
     <string name="scan_suggest_dismiss">Bỏ gợi ý</string>
-    <string name="scan_suggest_hint">Dòng chưa ghi giờ có giờ gợi ý. Gợi ý bạn chưa đặt vẫn nằm trên việc để đặt sau.</string>
+    <string name="scan_suggest_hint">Giờ gợi ý chưa đặt vẫn nằm trên việc.</string>
     <string name="scan_suggest_accept_all">Đặt nhắc tất cả</string>
     <string name="scan_already">%1$d dòng đã có sẵn trong app.</string>
     <string name="scan_ticked_untracked">%1$d dòng đã tick nhưng chưa có trong app, nên không thêm vào.</string>
@@ -161,7 +161,7 @@
 
     <!-- Morning -->
     <string name="morning_title">Ba việc cho hôm nay</string>
-    <string name="morning_text">Chọn những việc bạn sẽ làm, rồi chép tay vào trang hôm nay, nhớ vẽ ô vuông ở đầu dòng.</string>
+    <string name="morning_text">Chọn rồi chép tay vào trang hôm nay, nhớ vẽ ô vuông.</string>
     <string name="morning_empty">Chưa có việc nào để chọn.</string>
     <string name="morning_too_many">Ba việc là vừa cho một ngày. Việc còn lại vẫn nằm trong app.</string>
     <string name="morning_timed">Việc có giờ hôm nay</string>
