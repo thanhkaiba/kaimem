@@ -276,6 +276,10 @@ private fun DraftLine(row: DraftRow, today: LocalDate, onToggle: () -> Unit, onC
     val res = LocalResources.current
     var editingDue by remember(row.key) { mutableStateOf(false) }
     val draft = row.draft
+    // The field's text is held here and only reported upwards. Text that came back through the
+    // app's state a moment late would interrupt a keyboard that is still composing a word, and
+    // Vietnamese typing composes almost every one.
+    var title by remember(row.key) { mutableStateOf(draft.title) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         TickBox(row.included, { onToggle() })
         Column(
@@ -284,8 +288,11 @@ private fun DraftLine(row: DraftRow, today: LocalDate, onToggle: () -> Unit, onC
                 .padding(top = 10.dp, bottom = 6.dp),
         ) {
             BasicTextField(
-                value = draft.title,
-                onValueChange = { onChange(draft.copy(title = it, uncertain = false)) },
+                value = title,
+                onValueChange = {
+                    title = it
+                    onChange(draft.copy(title = it, uncertain = false))
+                },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = if (row.included) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
